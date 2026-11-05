@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Claude Thread Tree",
+  "version": "0.0.1",
+  "description": "claude.aiの会話を整理する自分用拡張",
+  "permissions": ["storage", "unlimitedStorage"],
+  "content_scripts": [
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["src/selectors.js", "src/storage.js", "src/collapse.js", "src/outline.js", "src/tree.js", "src/main.js"],
+      "css": ["styles/content.css"]
+    }
+  ]
+}

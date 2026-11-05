@@ -1,0 +1,58 @@
+// 保存と読み込み。chrome.storage.local へ、会話IDごとに種類別のキーで保存する。
+globalThis.CTT = globalThis.CTT || {};
+
+(() => {
+  const COLLAPSE_PREFIX = "ctt:conversation:";
+  const OUTLINE_PREFIX = "ctt:outline4:";
+  const TREE_PREFIX = "ctt:tree:";
+  const SAVE_DELAY_MS = 300;
+
+  let pending = {};
+  let saveTimer = null;
+
+  function warnFailure(action, error) {
+    console.warn(`[Claude Thread Tree] ${action}に失敗しました:`, error);
+  }
+
+  function flush() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (Object.keys(pending).length === 0) return;
+    const values = pending;
+    pending = {};
+    // 拡張を更新した後の古いタブでは、同期的に例外が出ることがある。
+    try {
+      chrome.storage.local.set(values).catch((error) => warnFailure("保存", error));
+    } catch (error) {
+      warnFailure("保存", error);
+    }
+  }
+
+  // 連続操作をまとめて書き込む。
+  function save(key, value) {
+    pending[key] = value;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+  }
+
+  async function load(key) {
+    flush();
+    try {
+      const result = await chrome.storage.local.get(key);
+      return result[key] ?? null;
+    } catch (error) {
+      warnFailure("読み込み", error);
+      return null;
+    }
+  }
+
+  window.addEventListener("pagehide", flush);
+
+  CTT.storage = {
+    save,
+    load,
+    collapseKey: (conversationId) => COLLAPSE_PREFIX + conversationId,
+    outlineKey: (conversationId) => OUTLINE_PREFIX + conversationId,
+    treeKey: (conversationId) => TREE_PREFIX + conversationId,
+  };
+})();
