@@ -133,12 +133,12 @@
 }
 
 .ctt-control-button {
-  padding: 4px 8px;
+  padding: 8px 16px;
   border: 1px solid var(--ctt-border);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--ctt-surface);
   color: var(--ctt-text);
-  font-size: 12px;
+  font-size: 24px;
   box-shadow: var(--ctt-shadow);
   cursor: pointer;
 }
@@ -150,10 +150,10 @@
 .ctt-outline-panel {
   position: fixed;
   top: 50%;
-  right: 104px;
+  right: 168px;
   z-index: 9999;
   width: 280px;
-  max-width: calc(100vw - 120px);
+  max-width: calc(100vw - 184px);
   max-height: 70vh;
   overflow-y: auto;
   padding: 8px;
