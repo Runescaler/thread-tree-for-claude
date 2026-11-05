@@ -6,7 +6,38 @@ globalThis.CTT = globalThis.CTT || {};
   const OUTLINE_PREFIX = "ctt:outline4:";
   const TREE_PREFIX = "ctt:tree:";
   const SETTINGS_KEY = "ctt:settings";
-  const DEFAULT_SETTINGS = { enabled: true };
+  const DEFAULT_SETTINGS = { enabled: true, lastBackupAt: null };
+  const DATA_PREFIX = "ctt:";
+  const BACKUP_APP = "claude-thread-tree";
+  const BACKUP_VERSION = 1;
+
+  function isBackupKey(key) {
+    return key.startsWith(DATA_PREFIX) && key !== SETTINGS_KEY;
+  }
+
+  // 設定はこのPCの好みなので含めず、会話ごとのデータだけを書き出す。
+  async function createBackup() {
+    flush();
+    const all = await chrome.storage.local.get(null);
+    const data = Object.fromEntries(Object.entries(all).filter(([key]) => isBackupKey(key)));
+    return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data };
+  }
+
+  // 形式が正しいときだけ data を返す。正しくなければ null を返し、何も変更させない。
+  function validateBackup(backup) {
+    if (backup?.app !== BACKUP_APP || backup.version !== BACKUP_VERSION) return null;
+    const { data } = backup;
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    const isValid = Object.entries(data).every(
+      ([key, value]) => isBackupKey(key) && value && typeof value === "object"
+    );
+    return isValid ? data : null;
+  }
+
+  // ファイルにある会話は置き換え、ファイルにない会話は残す。
+  async function restoreBackup(data) {
+    await chrome.storage.local.set(data);
+  }
   const SAVE_DELAY_MS = 300;
 
   let pending = {};
@@ -77,6 +108,9 @@ globalThis.CTT = globalThis.CTT || {};
     loadSettings,
     saveSettings,
     onSettingsChanged,
+    createBackup,
+    validateBackup,
+    restoreBackup,
     save,
     load,
     collapseKey: (conversationId) => COLLAPSE_PREFIX + conversationId,

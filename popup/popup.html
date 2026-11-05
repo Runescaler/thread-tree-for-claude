@@ -8,17 +8,38 @@
   <body>
     <h1 class="ctt-title">Claude Thread Tree</h1>
 
-    <label class="ctt-row">
-      <span>拡張を有効にする</span>
-      <input id="ctt-enabled" type="checkbox" />
-    </label>
+    <div id="ctt-main">
+      <label class="ctt-row">
+        <span>拡張を有効にする</span>
+        <input id="ctt-enabled" type="checkbox" />
+      </label>
 
-    <dl class="ctt-info">
-      <dt>このタブの状態</dt>
-      <dd id="ctt-status">確認中…</dd>
-      <dt>保存データの量</dt>
-      <dd id="ctt-usage">確認中…</dd>
-    </dl>
+      <dl class="ctt-info">
+        <dt>このタブの状態</dt>
+        <dd id="ctt-status">確認中…</dd>
+        <dt>保存データの量</dt>
+        <dd id="ctt-usage">確認中…</dd>
+        <dt>最終バックアップ</dt>
+        <dd id="ctt-last-backup">確認中…</dd>
+      </dl>
+
+      <div class="ctt-actions">
+        <button id="ctt-export" type="button">バックアップを保存</button>
+        <button id="ctt-open-restore" type="button">バックアップから復元</button>
+      </div>
+      <p class="ctt-note">ファイルには質問と回答のコピーが含まれます。</p>
+    </div>
+
+    <div id="ctt-restore" hidden>
+      <p>バックアップのファイルを選んでください。選んだだけでは変更されません。</p>
+      <input id="ctt-file" type="file" accept=".json,application/json" />
+      <div id="ctt-confirm" hidden>
+        <p id="ctt-summary"></p>
+        <p>同じ会話のデータは、ファイルの内容で置き換えます。ファイルにない会話のデータは残ります。</p>
+        <button id="ctt-restore-run" type="button">復元する</button>
+      </div>
+      <p id="ctt-restore-message" role="status"></p>
+    </div>
 
     <script src="../src/storage.js"></script>
     <script src="popup.js"></script>
