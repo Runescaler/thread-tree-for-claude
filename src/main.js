@@ -197,7 +197,10 @@ console.log("[Claude Thread Tree] 読み込まれました");
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type === "ctt:get-status") sendResponse({ status: readStatus() });
+    if (message?.type === "ctt:get-status") {
+      const conversationId = location.pathname.match(/^\/chat\/([^/]+)/)?.[1] ?? null;
+      sendResponse({ status: readStatus(), conversationId });
+    }
   });
   CTT.storage.onSettingsChanged((settings) => {
     CTT.runtime.settings = settings;

@@ -79,11 +79,58 @@ async function initSyncSettings() {
   const tokenInput = document.getElementById("ctt-sync-token");
   const message = document.getElementById("ctt-sync-message");
 
+  const manualButtons = document.getElementById("ctt-sync-manual");
+
   const showSavedState = (config) => {
     repoInput.value = config?.repo ?? "";
     tokenInput.value = "";
     tokenInput.placeholder = config ? "保存済み（変更するときだけ入力）" : "";
+    manualButtons.hidden = !config;
   };
+
+  // 開いているタブの会話を調べて、同期先との手動の保存や読み込みを行う。
+  const withActiveConversation = async (action) => {
+    const config = await CTT.storage.loadSyncConfig();
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    let conversationId = null;
+    try {
+      ({ conversationId } = await chrome.tabs.sendMessage(tab.id, { type: "ctt:get-status" }));
+    } catch {
+      conversationId = null;
+    }
+    if (!config || !conversationId) {
+      message.textContent = "claude.ai の会話を開いたタブで操作してください。";
+      return;
+    }
+    message.textContent = "同期しています…";
+    try {
+      await action(config, conversationId, tab);
+    } catch (error) {
+      message.textContent = `${error.message}。もう一度試してください。`;
+    }
+  };
+
+  document.getElementById("ctt-sync-upload").addEventListener("click", () =>
+    withActiveConversation(async (config, conversationId) => {
+      const remote = await CTT.github.readConversation(config, conversationId);
+      const bundle = await CTT.storage.readConversationBundle(conversationId);
+      await CTT.github.writeConversation(config, conversationId, bundle, remote?.sha);
+      message.textContent = "同期先へ保存しました。";
+    })
+  );
+
+  document.getElementById("ctt-sync-download").addEventListener("click", () =>
+    withActiveConversation(async (config, conversationId, tab) => {
+      const remote = await CTT.github.readConversation(config, conversationId);
+      if (!remote) {
+        message.textContent = "この会話は、まだ同期先に保存されていません。";
+        return;
+      }
+      await CTT.storage.writeConversationBundle(remote.bundle);
+      await chrome.tabs.reload(tab.id);
+      message.textContent = "読み込みました。タブを再読み込みします。";
+    })
+  );
 
   const savedConfig = await CTT.storage.loadSyncConfig();
   showSavedState(savedConfig);

@@ -7,6 +7,7 @@ globalThis.CTT = globalThis.CTT || {};
   const TREE_PREFIX = "ctt:tree:";
   const SETTINGS_KEY = "ctt:settings";
   const SYNC_CONFIG_KEY = "cttsync-config";
+  const BUNDLE_VERSION = 1;
   const DEFAULT_SETTINGS = {
     enabled: true,
     insertLabel: true,
@@ -110,6 +111,34 @@ globalThis.CTT = globalThis.CTT || {};
     });
   }
 
+  // 1つの会話の同期に使うデータをまとめる。
+  async function readConversationBundle(conversationId) {
+    flush();
+    const keys = {
+      collapse: COLLAPSE_PREFIX + conversationId,
+      outline: OUTLINE_PREFIX + conversationId,
+      tree: TREE_PREFIX + conversationId,
+    };
+    const stored = await chrome.storage.local.get(Object.values(keys));
+    return {
+      version: BUNDLE_VERSION,
+      conversationId,
+      updatedAt: new Date().toISOString(),
+      collapse: stored[keys.collapse] ?? null,
+      outline: stored[keys.outline] ?? null,
+      tree: stored[keys.tree] ?? null,
+    };
+  }
+
+  async function writeConversationBundle(bundle) {
+    const { conversationId, collapse, outline, tree } = bundle;
+    const values = {};
+    if (collapse) values[COLLAPSE_PREFIX + conversationId] = collapse;
+    if (outline) values[OUTLINE_PREFIX + conversationId] = outline;
+    if (tree) values[TREE_PREFIX + conversationId] = tree;
+    await chrome.storage.local.set(values);
+  }
+
   // トークンを含むので、バックアップに入らないキー（ctt: で始まらない）に保存する。
   async function loadSyncConfig() {
     const result = await chrome.storage.local.get(SYNC_CONFIG_KEY);
@@ -126,6 +155,8 @@ globalThis.CTT = globalThis.CTT || {};
 
   CTT.storage = {
     isContextAlive,
+    readConversationBundle,
+    writeConversationBundle,
     loadSyncConfig,
     saveSyncConfig,
     removeSyncConfig,
