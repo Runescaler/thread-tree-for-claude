@@ -10,6 +10,10 @@ globalThis.CTT = globalThis.CTT || {};
   const ASK_BUTTON_IN_FLOW_ATTR = "ctt-in-flow";
   const CHILD_KEY_ATTR = "ctt-child-key";
   const HIDDEN_CHILD_ATTR = "ctt-child-hidden";
+  const STEP_ATTR = "ctt-step";
+  const FAMILY_ATTR = "ctt-family";
+  // 色と大きさの段階の上限。それより深い階層は同じ見た目にする。
+  const MAX_STEP = 4;
   const LABEL_PATTERN = /^〔親: [^〕]*〕/;
   const LABEL_TEXT_LENGTH = 30;
   const LABEL_TEXT_LENGTH_DEEP = 20;
@@ -412,7 +416,7 @@ globalThis.CTT = globalThis.CTT || {};
     return template.content;
   }
 
-  function buildChild(key, child) {
+  function buildChild(key, child, step, family) {
     const collapsed = CTT.collapse.isCollapsed(key);
     const wrapper = document.createElement("div");
     wrapper.className = "ctt-child";
@@ -422,6 +426,8 @@ globalThis.CTT = globalThis.CTT || {};
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "ctt-child-toggle";
+    toggle.setAttribute(STEP_ATTR, String(Math.min(step, MAX_STEP)));
+    toggle.setAttribute(FAMILY_ATTR, family);
     toggle.textContent = collapsed ? "▶" : "▼";
     toggle.title = collapsed ? "開く" : "畳む";
     toggle.setAttribute("aria-expanded", String(!collapsed));
@@ -461,16 +467,19 @@ globalThis.CTT = globalThis.CTT || {};
     actions.append(unlinkButton, askButton);
 
     wrapper.append(answer, actions);
-    const nestedBox = buildBox(childrenOf(key));
+    const nestedBox = buildBox(childrenOf(key), step + 1, family);
     if (nestedBox) wrapper.appendChild(nestedBox);
     return wrapper;
   }
 
-  function buildBox(entries) {
+  // family は色の系統で、step は色と大きさの段階。見出しへの子から続く孫も、見出しの系統にする。
+  function buildBox(entries, step = 1, family = "answer") {
     if (entries.length === 0) return null;
     const box = document.createElement("div");
     box.className = CHILD_BOX_CLASS;
-    box.append(...entries.map(([key, child]) => buildChild(key, child)));
+    box.setAttribute(STEP_ATTR, String(Math.min(step, MAX_STEP)));
+    box.setAttribute(FAMILY_ATTR, family);
+    box.append(...entries.map(([key, child]) => buildChild(key, child, step, family)));
     return box;
   }
 
@@ -510,7 +519,8 @@ globalThis.CTT = globalThis.CTT || {};
     );
     const signature = boxSignature(entries);
     if (box?.getAttribute(BOX_SIGNATURE_ATTR) !== signature) {
-      const nextBox = buildBox(entries);
+      // 見出しの中の子なので、その見出しより1段階小さくする。
+      const nextBox = buildBox(entries, section.depth + 1, "heading");
       if (nextBox) {
         nextBox.setAttribute(BOX_SIGNATURE_ATTR, signature);
         nextBox.setAttribute(BOX_HEADING_ATTR, section.id);
@@ -669,6 +679,11 @@ globalThis.CTT = globalThis.CTT || {};
         });
       }
     }
+    // 回答の中で使われている見出しのレベルを順に並べて、一番大きいものを段階0にする。
+    const levels = [...new Set(sections.map((section) => section.level))].sort((a, b) => a - b);
+    for (const section of sections) {
+      section.depth = Math.min(levels.indexOf(section.level), MAX_STEP);
+    }
     sectionsCache.set(assistantMessage, { signature, sections });
     return sections;
   }
@@ -681,6 +696,8 @@ globalThis.CTT = globalThis.CTT || {};
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = HEADING_TOGGLE_CLASS;
+      toggle.setAttribute(STEP_ATTR, String(section.depth));
+      toggle.setAttribute(FAMILY_ATTR, "heading");
       toggle.addEventListener("click", () => {
         CTT.collapse.toggleHeading(section.id);
         update();

@@ -13,11 +13,17 @@ console.log("[Claude Thread Tree] 読み込まれました");
   const LIST_WAIT_MS = 10000;
   // 画面の切り替え中は一時的に判別できないことがあるので、続いたときだけ止める。
   const UNHEALTHY_WAIT_MS = 3000;
+  const THEME_RECHECK_MS = 400;
+  const OPAQUE_ALPHA = 128;
+  const DARK_LUMINANCE = 0.5;
   let currentPath = null;
   let listWarningTimer = null;
   let unhealthySince = null;
   let stopNotice = null;
   let isEnabled = true;
+  let isDarkTheme = false;
+  let themeList = null;
+  let themeCanvasContext = null;
 
   // 各機能はこれを見て、停止中は画面に手を加えない。
   CTT.runtime = { isStopped: false, settings: { insertLabel: true } };
@@ -104,6 +110,12 @@ console.log("[Claude Thread Tree] 読み込まれました");
     if (!isEnabled) return;
     checkHealth();
     if (CTT.runtime.isStopped) return;
+    // 一覧が現れたときや作り直されたときだけ、背景を読み直す。
+    const list = document.querySelector(S.transcriptList);
+    if (list !== themeList) {
+      themeList = list;
+      updateTheme();
+    }
     applyDisplaySettings();
     if (!CTT.storage.isContextAlive()) {
       showNotice("Claude Thread Tree：拡張が更新されました。保存できないので、このページを再読み込みしてください");
@@ -113,10 +125,54 @@ console.log("[Claude Thread Tree] 読み込まれました");
     CTT.tree.update();
   }
 
+  // 色の表記は画面によって違うので、一度描いて実際の色を読み取る。透明なら null を返す。
+  function readLuminance(color) {
+    themeCanvasContext ??= Object.assign(document.createElement("canvas"), {
+      width: 1,
+      height: 1,
+    }).getContext("2d");
+    themeCanvasContext.clearRect(0, 0, 1, 1);
+    themeCanvasContext.fillStyle = color;
+    themeCanvasContext.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = themeCanvasContext.getImageData(0, 0, 1, 1).data;
+    if (alpha < OPAQUE_ALPHA) return null;
+    return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  }
+
+  // Claudeのテーマは端末の設定と違うことがあるので、実際の画面の背景から判定する。
+  function updateTheme() {
+    let element = document.querySelector(S.transcriptList) ?? document.body;
+    let luminance = null;
+    while (element && luminance === null) {
+      luminance = readLuminance(getComputedStyle(element).backgroundColor);
+      element = element.parentElement;
+    }
+    isDarkTheme =
+      luminance === null
+        ? matchMedia("(prefers-color-scheme: dark)").matches
+        : luminance < DARK_LUMINANCE;
+    if (isEnabled && !CTT.runtime.isStopped) applyDisplaySettings();
+  }
+
+  // テーマの切り替えでは行が変わらないので、ページ全体の属性と端末の設定も監視する。
+  function watchTheme() {
+    const recheck = () => {
+      updateTheme();
+      // 背景色が徐々に変わる場合に備えて、落ち着いた頃にもう一度見る。
+      setTimeout(updateTheme, THEME_RECHECK_MS);
+    };
+    const observer = new MutationObserver(recheck);
+    const options = { attributes: true, attributeFilter: ["class", "style", "data-mode", "data-theme"] };
+    observer.observe(document.documentElement, options);
+    observer.observe(document.body, options);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recheck);
+  }
+
   // 表示の切り替えはCSSに任せる。ボタンを作り直さないので、状態も崩れない。
   function applyDisplaySettings() {
     const { settings } = CTT.runtime;
     const root = document.documentElement;
+    root.toggleAttribute("ctt-dark", isDarkTheme);
     root.toggleAttribute("ctt-hide-outline", !settings.showOutline);
     root.toggleAttribute("ctt-hide-collapse-buttons", !settings.showCollapseButtons);
   }
@@ -160,6 +216,8 @@ console.log("[Claude Thread Tree] 読み込まれました");
       attributes: true,
       attributeFilter: [S.turnKeyAttr, S.streamingAttr],
     });
+    updateTheme();
+    watchTheme();
     sync();
   }
 
