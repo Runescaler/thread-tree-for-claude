@@ -211,7 +211,7 @@ globalThis.CTT = globalThis.CTT || {};
   function createControlButton(label, collapsed) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "ctt-control-button";
+    button.className = "ctt-control-button ctt-collapse-button";
     button.textContent = label;
     button.addEventListener("click", () => setAllCollapsed(collapsed));
     return button;

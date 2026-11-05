@@ -20,7 +20,7 @@ console.log("[Claude Thread Tree] 読み込まれました");
   let isEnabled = true;
 
   // 各機能はこれを見て、停止中は画面に手を加えない。
-  CTT.runtime = { isStopped: false };
+  CTT.runtime = { isStopped: false, settings: { insertLabel: true } };
 
   function watchForMissingList() {
     clearTimeout(listWarningTimer);
@@ -104,12 +104,21 @@ console.log("[Claude Thread Tree] 読み込まれました");
     if (!isEnabled) return;
     checkHealth();
     if (CTT.runtime.isStopped) return;
+    applyDisplaySettings();
     if (!CTT.storage.isContextAlive()) {
       showNotice("Claude Thread Tree：拡張が更新されました。保存できないので、このページを再読み込みしてください");
     }
     CTT.collapse.applyAll();
     CTT.outline.update();
     CTT.tree.update();
+  }
+
+  // 表示の切り替えはCSSに任せる。ボタンを作り直さないので、状態も崩れない。
+  function applyDisplaySettings() {
+    const { settings } = CTT.runtime;
+    const root = document.documentElement;
+    root.toggleAttribute("ctt-hide-outline", !settings.showOutline);
+    root.toggleAttribute("ctt-hide-collapse-buttons", !settings.showCollapseButtons);
   }
 
   // ポップアップの切り替えを、再読み込みなしで反映する。
@@ -134,10 +143,15 @@ console.log("[Claude Thread Tree] 読み込まれました");
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === "ctt:get-status") sendResponse({ status: readStatus() });
   });
-  CTT.storage.onSettingsChanged((settings) => setEnabled(settings.enabled));
+  CTT.storage.onSettingsChanged((settings) => {
+    CTT.runtime.settings = settings;
+    setEnabled(settings.enabled);
+    if (isEnabled && !CTT.runtime.isStopped) applyDisplaySettings();
+  });
 
   async function start() {
     const settings = await CTT.storage.loadSettings();
+    CTT.runtime.settings = settings;
     isEnabled = settings.enabled;
     CTT.runtime.isStopped = !isEnabled;
     new MutationObserver(sync).observe(document.body, {

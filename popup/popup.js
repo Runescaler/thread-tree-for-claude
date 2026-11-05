@@ -131,6 +131,13 @@ async function init() {
     await CTT.storage.saveSettings({ enabled: enabledCheckbox.checked });
     await showStatus();
   });
+  for (const checkbox of document.querySelectorAll("[data-setting]")) {
+    const key = checkbox.dataset.setting;
+    checkbox.checked = settings[key];
+    checkbox.addEventListener("change", () => {
+      CTT.storage.saveSettings({ [key]: checkbox.checked });
+    });
+  }
   await Promise.all([showStatus(), showUsage()]);
 }
 

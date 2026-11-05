@@ -6,7 +6,13 @@ globalThis.CTT = globalThis.CTT || {};
   const OUTLINE_PREFIX = "ctt:outline4:";
   const TREE_PREFIX = "ctt:tree:";
   const SETTINGS_KEY = "ctt:settings";
-  const DEFAULT_SETTINGS = { enabled: true, lastBackupAt: null };
+  const DEFAULT_SETTINGS = {
+    enabled: true,
+    insertLabel: true,
+    showOutline: true,
+    showCollapseButtons: true,
+    lastBackupAt: null,
+  };
   const DATA_PREFIX = "ctt:";
   const BACKUP_APP = "claude-thread-tree";
   const BACKUP_VERSION = 1;

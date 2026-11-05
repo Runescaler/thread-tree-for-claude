@@ -103,8 +103,13 @@ globalThis.CTT = globalThis.CTT || {};
     syncBanner();
     const segments = readLabelSegments(parentKey, heading);
     bannerText.textContent = `親: ${segments.join(" > ")} に質問中`;
-    armedLabel = buildLabel(segments);
-    writeLabel(armedLabel);
+    if (CTT.runtime.settings.insertLabel) {
+      armedLabel = buildLabel(segments);
+      writeLabel(armedLabel);
+    } else {
+      armedLabel = null;
+      document.querySelector(S.chatInput)?.focus();
+    }
   }
 
   // 一番上の親から、指定した親（と見出し）までの階層を順に返す。

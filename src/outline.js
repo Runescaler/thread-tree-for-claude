@@ -41,7 +41,7 @@ globalThis.CTT = globalThis.CTT || {};
 
       panelToggle = document.createElement("button");
       panelToggle.type = "button";
-      panelToggle.className = "ctt-control-button";
+      panelToggle.className = "ctt-control-button ctt-outline-toggle";
       panelToggle.textContent = "目次";
       panelToggle.addEventListener("click", () => {
         isPanelOpen = !isPanelOpen;
