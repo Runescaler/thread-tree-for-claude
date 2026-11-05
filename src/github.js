@@ -91,7 +91,11 @@ globalThis.CTT = globalThis.CTT || {};
         ...(sha ? { sha } : {}),
       }),
     });
-    if (!result.ok) throw new Error(`保存に失敗しました（${result.status}）`);
+    if (!result.ok) {
+      const error = new Error(`保存に失敗しました（${result.status}）`);
+      error.status = result.status;
+      throw error;
+    }
     return result.data.content.sha;
   }
 

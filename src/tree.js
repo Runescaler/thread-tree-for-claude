@@ -39,6 +39,8 @@ globalThis.CTT = globalThis.CTT || {};
   // 子の質問キー → { parentKey, status, question, answerHtml, savedAt }
   // status は pending（保存待ち）、done（保存済み）、failed（本文が取れなかった）
   let children = {};
+  // 解除した子のキー → 解除した時刻。他のPCとの同期で子が戻らないように残す。
+  let unlinked = {};
   const sectionsCache = new WeakMap();
   const finishedSeenAt = new Map();
   // この画面で親を指定して生成した子。完了したら箱へ画面を移動する。
@@ -53,7 +55,10 @@ globalThis.CTT = globalThis.CTT || {};
 
   function persist() {
     if (conversationId) {
-      CTT.storage.save(CTT.storage.treeKey(conversationId), { children: { ...children } });
+      CTT.storage.save(CTT.storage.treeKey(conversationId), {
+        children: { ...children },
+        unlinked: { ...unlinked },
+      });
     }
     CTT.outline.refresh();
   }
@@ -367,6 +372,7 @@ globalThis.CTT = globalThis.CTT || {};
   // 親子を解除すると元の行が表示に戻る。孫は解除した子の行の下の箱に移る。
   function unlink(childKey) {
     delete children[childKey];
+    unlinked[childKey] = Date.now();
     childrenAwaitingMove.delete(childKey);
     persist();
     update();
@@ -779,6 +785,7 @@ globalThis.CTT = globalThis.CTT || {};
     conversationId = nextConversationId;
     isReady = false;
     children = {};
+    unlinked = {};
     finishedSeenAt.clear();
     childrenAwaitingMove.clear();
     pendingMoveKey = null;
@@ -795,6 +802,7 @@ globalThis.CTT = globalThis.CTT || {};
     if (token !== loadToken) return;
 
     children = saved?.children ?? {};
+    unlinked = saved?.unlinked ?? {};
     isReady = true;
     CTT.outline.refresh();
     update();

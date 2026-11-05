@@ -39,6 +39,7 @@ globalThis.CTT = globalThis.CTT || {};
         defaultCollapsed,
         overrides: { ...overrides },
         collapsedHeadings: { ...collapsedHeadings },
+        changedAt: Date.now(), // PC間の同期で、後から変更したほうを選ぶために使う
       });
     }
   }

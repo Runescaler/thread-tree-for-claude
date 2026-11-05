@@ -110,25 +110,16 @@ async function initSyncSettings() {
     }
   };
 
-  document.getElementById("ctt-sync-upload").addEventListener("click", () =>
-    withActiveConversation(async (config, conversationId) => {
-      const remote = await CTT.github.readConversation(config, conversationId);
-      const bundle = await CTT.storage.readConversationBundle(conversationId);
-      await CTT.github.writeConversation(config, conversationId, bundle, remote?.sha);
-      message.textContent = "同期先へ保存しました。";
-    })
-  );
-
-  document.getElementById("ctt-sync-download").addEventListener("click", () =>
+  document.getElementById("ctt-sync-now").addEventListener("click", () =>
     withActiveConversation(async (config, conversationId, tab) => {
-      const remote = await CTT.github.readConversation(config, conversationId);
-      if (!remote) {
-        message.textContent = "この会話は、まだ同期先に保存されていません。";
-        return;
+      const { localChanged, remoteChanged } = await CTT.sync.syncConversation(config, conversationId);
+      if (localChanged) {
+        // タブは読み込み済みのデータを持っているので、結合の結果を読み直させる。
+        message.textContent = "他のPCの変更を取り込みました。タブを再読み込みします。";
+        await chrome.tabs.reload(tab.id);
+      } else {
+        message.textContent = remoteChanged ? "同期先へ保存しました。" : "すでに同期済みです。";
       }
-      await CTT.storage.writeConversationBundle(remote.bundle);
-      await chrome.tabs.reload(tab.id);
-      message.textContent = "読み込みました。タブを再読み込みします。";
     })
   );
 
