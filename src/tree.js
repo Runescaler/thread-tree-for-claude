@@ -92,7 +92,8 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   function arm(parentKey, heading = null) {
-    if (!isReady) return;
+    // 保存できない状態で親を指定すると、印だけ付いて親子が記録されない。
+    if (!isReady || !CTT.storage.isContextAlive()) return;
     armedParentKey = parentKey;
     armedHeading = heading;
     armedKnownKeys = CTT.outline.knownKeys();

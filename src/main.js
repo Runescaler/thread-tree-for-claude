@@ -46,12 +46,12 @@ console.log("[Claude Thread Tree] 読み込まれました");
     }
   }
 
-  function showStopNotice() {
+  function showNotice(text) {
     if (!stopNotice) {
       stopNotice = document.createElement("div");
       stopNotice.className = "ctt-stop-notice";
-      stopNotice.textContent = "Claude Thread Tree：画面の変更を検出したので停止しました";
     }
+    if (stopNotice.textContent !== text) stopNotice.textContent = text;
     if (!stopNotice.isConnected) document.body.appendChild(stopNotice);
   }
 
@@ -61,7 +61,7 @@ console.log("[Claude Thread Tree] 読み込まれました");
       "[Claude Thread Tree] 質問と回答の行を判別できないため停止しました。保存データは残っています"
     );
     removeEverythingAdded();
-    showStopNotice();
+    showNotice("Claude Thread Tree：画面の変更を検出したので停止しました");
   }
 
   function resume() {
@@ -102,6 +102,9 @@ console.log("[Claude Thread Tree] 読み込まれました");
     }
     checkHealth();
     if (CTT.runtime.isStopped) return;
+    if (!CTT.storage.isContextAlive()) {
+      showNotice("Claude Thread Tree：拡張が更新されました。保存できないので、このページを再読み込みしてください");
+    }
     CTT.collapse.applyAll();
     CTT.outline.update();
     CTT.tree.update();

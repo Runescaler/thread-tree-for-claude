@@ -48,7 +48,13 @@ globalThis.CTT = globalThis.CTT || {};
 
   window.addEventListener("pagehide", flush);
 
+  // 拡張を更新すると、再読み込み前の古いページからは保存できなくなる。
+  function isContextAlive() {
+    return !!globalThis.chrome?.runtime?.id;
+  }
+
   CTT.storage = {
+    isContextAlive,
     save,
     load,
     collapseKey: (conversationId) => COLLAPSE_PREFIX + conversationId,
