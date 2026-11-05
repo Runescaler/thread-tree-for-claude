@@ -40,6 +40,21 @@
         <button id="ctt-open-restore" type="button">バックアップから復元</button>
       </div>
       <p class="ctt-note">ファイルには質問と回答のコピーが含まれます。</p>
+
+      <h2 class="ctt-section-title">PC間の同期</h2>
+      <div class="ctt-field">
+        <label for="ctt-sync-repo">リポジトリ（所有者/名前）</label>
+        <input id="ctt-sync-repo" type="text" placeholder="ユーザー名/リポジトリ名" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="ctt-field">
+        <label for="ctt-sync-token">アクセストークン</label>
+        <input id="ctt-sync-token" type="password" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="ctt-actions">
+        <button id="ctt-sync-save" type="button">保存して接続を確認</button>
+        <button id="ctt-sync-remove" type="button">接続の設定を削除</button>
+      </div>
+      <p id="ctt-sync-message" class="ctt-note" role="status"></p>
     </div>
 
     <div id="ctt-restore" hidden>
@@ -54,6 +69,7 @@
     </div>
 
     <script src="../src/storage.js"></script>
+    <script src="../src/github.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -65,6 +65,63 @@ async function exportBackup() {
   showLastBackup(lastBackupAt);
 }
 
+const SYNC_ERROR_TEXT = {
+  public: "公開リポジトリには接続しません。非公開にしてください。設定は保存していません。",
+  "repo-401": "トークンが正しくないか、期限切れです。設定は保存していません。",
+  "repo-403": "トークンの権限が足りません。設定は保存していません。",
+  "repo-404": "リポジトリが見つかりません。名前と、トークンの対象リポジトリを確認してください。設定は保存していません。",
+  "write-403": "書き込みの権限がありません。トークンの Contents を「Read and write」にしてください。設定は保存していません。",
+  "write-404": "書き込みの権限がありません。トークンの Contents を「Read and write」にしてください。設定は保存していません。",
+};
+
+async function initSyncSettings() {
+  const repoInput = document.getElementById("ctt-sync-repo");
+  const tokenInput = document.getElementById("ctt-sync-token");
+  const message = document.getElementById("ctt-sync-message");
+
+  const showSavedState = (config) => {
+    repoInput.value = config?.repo ?? "";
+    tokenInput.value = "";
+    tokenInput.placeholder = config ? "保存済み（変更するときだけ入力）" : "";
+  };
+
+  const savedConfig = await CTT.storage.loadSyncConfig();
+  showSavedState(savedConfig);
+  if (savedConfig) message.textContent = "接続の設定は保存済みです。";
+
+  document.getElementById("ctt-sync-save").addEventListener("click", async () => {
+    const current = await CTT.storage.loadSyncConfig();
+    const config = {
+      repo: repoInput.value.trim(),
+      token: tokenInput.value.trim() || current?.token || "",
+    };
+    if (!/^[\w.-]+\/[\w.-]+$/.test(config.repo) || !config.token) {
+      message.textContent = "リポジトリ（所有者/名前）とトークンを入力してください。";
+      return;
+    }
+    message.textContent = "確認しています…";
+    try {
+      const result = await CTT.github.testConnection(config);
+      if (!result.ok) {
+        message.textContent =
+          SYNC_ERROR_TEXT[result.reason] ?? `接続できませんでした（${result.reason}）。設定は保存していません。`;
+        return;
+      }
+      await CTT.storage.saveSyncConfig(config);
+      showSavedState(config);
+      message.textContent = "接続できました。読み書きを確認して、設定を保存しました。";
+    } catch {
+      message.textContent = "通信に失敗しました。ネット接続を確認してください。設定は保存していません。";
+    }
+  });
+
+  document.getElementById("ctt-sync-remove").addEventListener("click", async () => {
+    await CTT.storage.removeSyncConfig();
+    showSavedState(null);
+    message.textContent = "接続の設定を削除しました。このPCからは通信しません。";
+  });
+}
+
 function initRestorePage() {
   document.body.classList.add("ctt-restore-page");
   document.getElementById("ctt-main").hidden = true;
@@ -138,7 +195,7 @@ async function init() {
       CTT.storage.saveSettings({ [key]: checkbox.checked });
     });
   }
-  await Promise.all([showStatus(), showUsage()]);
+  await Promise.all([showStatus(), showUsage(), initSyncSettings()]);
 }
 
 init();

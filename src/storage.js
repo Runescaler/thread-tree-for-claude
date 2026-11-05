@@ -6,6 +6,7 @@ globalThis.CTT = globalThis.CTT || {};
   const OUTLINE_PREFIX = "ctt:outline4:";
   const TREE_PREFIX = "ctt:tree:";
   const SETTINGS_KEY = "ctt:settings";
+  const SYNC_CONFIG_KEY = "cttsync-config";
   const DEFAULT_SETTINGS = {
     enabled: true,
     insertLabel: true,
@@ -109,8 +110,25 @@ globalThis.CTT = globalThis.CTT || {};
     });
   }
 
+  // トークンを含むので、バックアップに入らないキー（ctt: で始まらない）に保存する。
+  async function loadSyncConfig() {
+    const result = await chrome.storage.local.get(SYNC_CONFIG_KEY);
+    return result[SYNC_CONFIG_KEY] ?? null;
+  }
+
+  async function saveSyncConfig(config) {
+    await chrome.storage.local.set({ [SYNC_CONFIG_KEY]: config });
+  }
+
+  async function removeSyncConfig() {
+    await chrome.storage.local.remove(SYNC_CONFIG_KEY);
+  }
+
   CTT.storage = {
     isContextAlive,
+    loadSyncConfig,
+    saveSyncConfig,
+    removeSyncConfig,
     loadSettings,
     saveSettings,
     onSettingsChanged,
