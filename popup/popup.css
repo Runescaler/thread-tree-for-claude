@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  width: 280px;
+  margin: 0;
+  padding: 12px;
+  font: 13px / 1.5 system-ui, sans-serif;
+}
+
+.ctt-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.ctt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.ctt-info {
+  margin: 12px 0 0;
+}
+
+.ctt-info dt {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.ctt-info dd {
+  margin: 0;
+}

@@ -5,6 +5,8 @@ globalThis.CTT = globalThis.CTT || {};
   const COLLAPSE_PREFIX = "ctt:conversation:";
   const OUTLINE_PREFIX = "ctt:outline4:";
   const TREE_PREFIX = "ctt:tree:";
+  const SETTINGS_KEY = "ctt:settings";
+  const DEFAULT_SETTINGS = { enabled: true };
   const SAVE_DELAY_MS = 300;
 
   let pending = {};
@@ -53,8 +55,28 @@ globalThis.CTT = globalThis.CTT || {};
     return !!globalThis.chrome?.runtime?.id;
   }
 
+  async function loadSettings() {
+    const settings = await load(SETTINGS_KEY);
+    return { ...DEFAULT_SETTINGS, ...settings };
+  }
+
+  async function saveSettings(changes) {
+    const settings = await loadSettings();
+    await chrome.storage.local.set({ [SETTINGS_KEY]: { ...settings, ...changes } });
+  }
+
+  function onSettingsChanged(listener) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !changes[SETTINGS_KEY]) return;
+      listener({ ...DEFAULT_SETTINGS, ...changes[SETTINGS_KEY].newValue });
+    });
+  }
+
   CTT.storage = {
     isContextAlive,
+    loadSettings,
+    saveSettings,
+    onSettingsChanged,
     save,
     load,
     collapseKey: (conversationId) => COLLAPSE_PREFIX + conversationId,

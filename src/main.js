@@ -17,6 +17,7 @@ console.log("[Claude Thread Tree] 読み込まれました");
   let listWarningTimer = null;
   let unhealthySince = null;
   let stopNotice = null;
+  let isEnabled = true;
 
   // 各機能はこれを見て、停止中は画面に手を加えない。
   CTT.runtime = { isStopped: false };
@@ -100,6 +101,7 @@ console.log("[Claude Thread Tree] 読み込まれました");
       CTT.tree.setConversation(conversationId);
       watchForMissingList();
     }
+    if (!isEnabled) return;
     checkHealth();
     if (CTT.runtime.isStopped) return;
     if (!CTT.storage.isContextAlive()) {
@@ -110,11 +112,42 @@ console.log("[Claude Thread Tree] 読み込まれました");
     CTT.tree.update();
   }
 
-  new MutationObserver(sync).observe(document.body, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: [S.turnKeyAttr, S.streamingAttr],
+  // ポップアップの切り替えを、再読み込みなしで反映する。
+  function setEnabled(enabled) {
+    if (enabled === isEnabled) return;
+    isEnabled = enabled;
+    unhealthySince = null;
+    CTT.runtime.isStopped = !enabled;
+    if (enabled) {
+      sync();
+    } else {
+      stopNotice?.remove();
+      removeEverythingAdded();
+    }
+  }
+
+  function readStatus() {
+    if (!isEnabled) return "disabled";
+    return CTT.runtime.isStopped ? "stopped" : "running";
+  }
+
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type === "ctt:get-status") sendResponse({ status: readStatus() });
   });
-  sync();
+  CTT.storage.onSettingsChanged((settings) => setEnabled(settings.enabled));
+
+  async function start() {
+    const settings = await CTT.storage.loadSettings();
+    isEnabled = settings.enabled;
+    CTT.runtime.isStopped = !isEnabled;
+    new MutationObserver(sync).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: [S.turnKeyAttr, S.streamingAttr],
+    });
+    sync();
+  }
+
+  start();
 })();

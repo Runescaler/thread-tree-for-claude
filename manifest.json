@@ -4,6 +4,10 @@
   "version": "0.0.1",
   "description": "claude.aiの会話を整理する自分用拡張",
   "permissions": ["storage", "unlimitedStorage"],
+  "action": {
+    "default_title": "Claude Thread Tree",
+    "default_popup": "popup/popup.html"
+  },
   "content_scripts": [
     {
       "matches": ["https://claude.ai/*"],

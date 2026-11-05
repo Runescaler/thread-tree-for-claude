@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Claude Thread Tree</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1 class="ctt-title">Claude Thread Tree</h1>
+
+    <label class="ctt-row">
+      <span>拡張を有効にする</span>
+      <input id="ctt-enabled" type="checkbox" />
+    </label>
+
+    <dl class="ctt-info">
+      <dt>このタブの状態</dt>
+      <dd id="ctt-status">確認中…</dd>
+      <dt>保存データの量</dt>
+      <dd id="ctt-usage">確認中…</dd>
+    </dl>
+
+    <script src="../src/storage.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
