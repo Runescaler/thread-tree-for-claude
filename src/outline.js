@@ -348,6 +348,7 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   function update() {
+    if (CTT.runtime?.isStopped) return;
     ensurePanel();
     if (!isReady || !conversationId) return;
     if (isInTransition()) return;

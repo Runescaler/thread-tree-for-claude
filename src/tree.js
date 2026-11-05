@@ -732,6 +732,7 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   function update() {
+    if (CTT.runtime?.isStopped) return;
     syncBanner();
     if (!isReady) return;
     const rows = readRows();

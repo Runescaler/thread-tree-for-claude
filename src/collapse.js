@@ -239,7 +239,18 @@ globalThis.CTT = globalThis.CTT || {};
     controls.hidden = !hasRows;
   }
 
+  // 行があるのに質問か回答を判別できないなら、Claudeの画面が変わったと判断する。
+  // 質問と回答は交互に並ぶので、2行以上あるのに片方しかないのもおかしい。
+  function areRowsRecognizable() {
+    const rows = [...document.querySelectorAll(S.transcriptRow)];
+    if (rows.length === 0) return true;
+    const roles = new Set(rows.map((row) => readRow(row)?.role).filter(Boolean));
+    if (roles.size === 0) return false;
+    return rows.length < 2 || roles.size === 2;
+  }
+
   function applyAll() {
+    if (CTT.runtime?.isStopped) return;
     const rows = [...document.querySelectorAll(S.transcriptRow)].map((row) => ({
       row,
       info: readRow(row),
@@ -308,6 +319,7 @@ globalThis.CTT = globalThis.CTT || {};
 
   CTT.collapse = {
     applyAll,
+    areRowsRecognizable,
     setConversation,
     readRow,
     findScroller,

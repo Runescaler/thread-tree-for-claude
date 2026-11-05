@@ -1,11 +1,5 @@
 console.log("[Claude Thread Tree] 読み込まれました");
 
-// 動作確認用の表示
-const badge = document.createElement("div");
-badge.textContent = "拡張 動作中";
-badge.className = "ctt-badge";
-document.body.appendChild(badge);
-
 (() => {
   const missingModules = ["selectors", "storage", "collapse", "outline", "tree"].filter(
     (name) => !globalThis.CTT?.[name]
@@ -17,8 +11,15 @@ document.body.appendChild(badge);
 
   const S = CTT.selectors;
   const LIST_WAIT_MS = 10000;
+  // 画面の切り替え中は一時的に判別できないことがあるので、続いたときだけ止める。
+  const UNHEALTHY_WAIT_MS = 3000;
   let currentPath = null;
   let listWarningTimer = null;
+  let unhealthySince = null;
+  let stopNotice = null;
+
+  // 各機能はこれを見て、停止中は画面に手を加えない。
+  CTT.runtime = { isStopped: false };
 
   function watchForMissingList() {
     clearTimeout(listWarningTimer);
@@ -28,6 +29,65 @@ document.body.appendChild(badge);
         console.warn("[Claude Thread Tree] メッセージ一覧が見つかりません");
       }
     }, LIST_WAIT_MS);
+  }
+
+  // 拡張が追加した要素と属性をすべて取り除く。隠していた行もこれで元に戻る。
+  function removeEverythingAdded() {
+    // 外側だけを外す。全部のボタンをばらすと、再開したときに元の形へ戻せなくなる。
+    const addedElements = '[class^="ctt-"], [class*=" ctt-"]';
+    for (const element of document.querySelectorAll(addedElements)) {
+      const isOutermost = !element.parentElement?.closest(addedElements);
+      if (isOutermost && element !== stopNotice) element.remove();
+    }
+    for (const element of document.querySelectorAll("*")) {
+      for (const { name } of [...element.attributes]) {
+        if (name.startsWith("ctt-")) element.removeAttribute(name);
+      }
+    }
+  }
+
+  function showStopNotice() {
+    if (!stopNotice) {
+      stopNotice = document.createElement("div");
+      stopNotice.className = "ctt-stop-notice";
+      stopNotice.textContent = "Claude Thread Tree：画面の変更を検出したので停止しました";
+    }
+    if (!stopNotice.isConnected) document.body.appendChild(stopNotice);
+  }
+
+  function stop() {
+    CTT.runtime.isStopped = true;
+    console.warn(
+      "[Claude Thread Tree] 質問と回答の行を判別できないため停止しました。保存データは残っています"
+    );
+    removeEverythingAdded();
+    showStopNotice();
+  }
+
+  function resume() {
+    CTT.runtime.isStopped = false;
+    unhealthySince = null;
+    stopNotice?.remove();
+    console.log("[Claude Thread Tree] 行を判別できるようになったので再開しました");
+  }
+
+  function checkHealth() {
+    const isHealthy = CTT.collapse.areRowsRecognizable();
+    if (CTT.runtime.isStopped) {
+      if (isHealthy) resume();
+      return;
+    }
+    if (isHealthy) {
+      unhealthySince = null;
+      return;
+    }
+    const now = Date.now();
+    if (unhealthySince === null) {
+      unhealthySince = now;
+      setTimeout(sync, UNHEALTHY_WAIT_MS);
+    } else if (now - unhealthySince >= UNHEALTHY_WAIT_MS) {
+      stop();
+    }
   }
 
   // ページ遷移なしで会話が切り替わるので、変化のたびにURLも確認する。
@@ -40,6 +100,8 @@ document.body.appendChild(badge);
       CTT.tree.setConversation(conversationId);
       watchForMissingList();
     }
+    checkHealth();
+    if (CTT.runtime.isStopped) return;
     CTT.collapse.applyAll();
     CTT.outline.update();
     CTT.tree.update();
