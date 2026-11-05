@@ -1,7 +1,7 @@
 console.log("[Claude Thread Tree] 読み込まれました");
 
 (() => {
-  const missingModules = ["selectors", "storage", "collapse", "outline", "tree"].filter(
+  const missingModules = ["selectors", "storage", "collapse", "outline", "tree", "sync", "autosync"].filter(
     (name) => !globalThis.CTT?.[name]
   );
   if (missingModules.length > 0) {
@@ -102,9 +102,12 @@ console.log("[Claude Thread Tree] 読み込まれました");
     if (location.pathname !== currentPath) {
       currentPath = location.pathname;
       const conversationId = location.pathname.match(/^\/chat\/([^/]+)/)?.[1] ?? null;
-      CTT.collapse.setConversation(conversationId);
-      CTT.outline.setConversation(conversationId);
-      CTT.tree.setConversation(conversationId);
+      const ready = Promise.all([
+        CTT.collapse.setConversation(conversationId),
+        CTT.outline.setConversation(conversationId),
+        CTT.tree.setConversation(conversationId),
+      ]);
+      CTT.autosync.setConversation(conversationId, ready);
       watchForMissingList();
     }
     if (!isEnabled) return;
@@ -201,6 +204,14 @@ console.log("[Claude Thread Tree] 読み込まれました");
       const conversationId = location.pathname.match(/^\/chat\/([^/]+)/)?.[1] ?? null;
       sendResponse({ status: readStatus(), conversationId });
     }
+    if (message?.type === "ctt:sync-now") {
+      CTT.autosync
+        .syncNow()
+        .then((result) => sendResponse(result && { ok: true, ...result }))
+        .catch((error) => sendResponse({ ok: false, error: error.message }));
+      return true; // 応答が非同期であることを伝える
+    }
+    return false;
   });
   CTT.storage.onSettingsChanged((settings) => {
     CTT.runtime.settings = settings;

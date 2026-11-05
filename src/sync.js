@@ -103,23 +103,29 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   // このPCと同期先を結合して、変わった側だけ書き込む。戻り値で、どちらが変わったかを返す。
-  async function syncConversation(config, conversationId) {
+  // getLocal が null を返したら（別の会話へ移ったら）、何もせず終える。
+  async function runSync(conversationId, { read, write, getLocal, applyLocal }) {
     let localChanged = false;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-      const remote = await CTT.github.readConversation(config, conversationId);
+      const remote = await read();
       if (remote) assertReadableBundle(remote.bundle, conversationId);
-      const local = await CTT.storage.readConversationBundle(conversationId);
+      const local = await getLocal();
+      if (!local) return { localChanged, remoteChanged: false };
       const merged = mergeBundles(local, remote?.bundle);
+      // データのない会話は同期先に作らない。
+      if (!merged.collapse && !merged.outline && !merged.tree) {
+        return { localChanged, remoteChanged: false };
+      }
 
       if (comparableText(local) !== comparableText(merged)) {
-        await CTT.storage.writeConversationBundle(merged);
+        await applyLocal(merged);
         localChanged = true;
       }
       if (remote && comparableText(remote.bundle) === comparableText(merged)) {
         return { localChanged, remoteChanged: false };
       }
       try {
-        await CTT.github.writeConversation(config, conversationId, merged, remote?.sha);
+        await write(merged, remote?.sha);
         return { localChanged, remoteChanged: true };
       } catch (error) {
         if (!CONFLICT_STATUSES.includes(error.status)) throw error;
@@ -128,5 +134,15 @@ globalThis.CTT = globalThis.CTT || {};
     throw new Error("他のPCの保存と重なりました");
   }
 
-  CTT.sync = { mergeBundles, syncConversation };
+  // タブが状態を持っていない会話を、保存データのまま同期する。
+  function syncConversation(config, conversationId) {
+    return runSync(conversationId, {
+      read: () => CTT.github.readConversation(config, conversationId),
+      write: (bundle, sha) => CTT.github.writeConversation(config, conversationId, bundle, sha),
+      getLocal: () => CTT.storage.readConversationBundle(conversationId),
+      applyLocal: (bundle) => CTT.storage.writeConversationBundle(bundle),
+    });
+  }
+
+  CTT.sync = { mergeBundles, runSync, syncConversation };
 })();

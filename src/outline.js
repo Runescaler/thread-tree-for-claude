@@ -413,5 +413,28 @@ globalThis.CTT = globalThis.CTT || {};
     return items.find((item) => item.key === questionKey)?.text ?? "";
   }
 
-  CTT.outline = { setConversation, update, knownKeys, textOf, jumpTo, refresh: renderPanel };
+  function getSyncState() {
+    return items.length > 0 ? { items: [...items] } : null;
+  }
+
+  function applySyncState(state) {
+    if (!state || !conversationId) return;
+    items = state.items ?? [];
+    CTT.storage.save(CTT.storage.outlineKey(conversationId), { items });
+    // 同じ行が並んでいても、新しい目次に合わせて置き直す。
+    lastSignature = "";
+    renderPanel();
+    update();
+  }
+
+  CTT.outline = {
+    setConversation,
+    getSyncState,
+    applySyncState,
+    update,
+    knownKeys,
+    textOf,
+    jumpTo,
+    refresh: renderPanel,
+  };
 })();

@@ -88,40 +88,26 @@ async function initSyncSettings() {
     manualButtons.hidden = !config;
   };
 
-  // 開いているタブの会話を調べて、同期先との手動の保存や読み込みを行う。
-  const withActiveConversation = async (action) => {
-    const config = await CTT.storage.loadSyncConfig();
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    let conversationId = null;
-    try {
-      ({ conversationId } = await chrome.tabs.sendMessage(tab.id, { type: "ctt:get-status" }));
-    } catch {
-      conversationId = null;
-    }
-    if (!config || !conversationId) {
-      message.textContent = "claude.ai の会話を開いたタブで操作してください。";
-      return;
-    }
+  // 開いているタブが最新の状態を持っているので、同期はタブに任せる。
+  document.getElementById("ctt-sync-now").addEventListener("click", async () => {
     message.textContent = "同期しています…";
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    let result = null;
     try {
-      await action(config, conversationId, tab);
-    } catch (error) {
-      message.textContent = `${error.message}。もう一度試してください。`;
+      result = await chrome.tabs.sendMessage(tab.id, { type: "ctt:sync-now" });
+    } catch {
+      result = null;
     }
-  };
-
-  document.getElementById("ctt-sync-now").addEventListener("click", () =>
-    withActiveConversation(async (config, conversationId, tab) => {
-      const { localChanged, remoteChanged } = await CTT.sync.syncConversation(config, conversationId);
-      if (localChanged) {
-        // タブは読み込み済みのデータを持っているので、結合の結果を読み直させる。
-        message.textContent = "他のPCの変更を取り込みました。タブを再読み込みします。";
-        await chrome.tabs.reload(tab.id);
-      } else {
-        message.textContent = remoteChanged ? "同期先へ保存しました。" : "すでに同期済みです。";
-      }
-    })
-  );
+    if (!result) {
+      message.textContent = "claude.ai の会話を開いたタブで操作してください。";
+    } else if (!result.ok) {
+      message.textContent = `${result.error}。もう一度試してください。`;
+    } else if (result.localChanged) {
+      message.textContent = "他のPCの変更を取り込みました。";
+    } else {
+      message.textContent = result.remoteChanged ? "同期先へ保存しました。" : "すでに同期済みです。";
+    }
+  });
 
   const savedConfig = await CTT.storage.loadSyncConfig();
   showSavedState(savedConfig);

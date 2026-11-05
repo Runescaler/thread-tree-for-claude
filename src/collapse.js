@@ -15,6 +15,7 @@ globalThis.CTT = globalThis.CTT || {};
   let defaultCollapsed = false;
   let overrides = {};
   let collapsedHeadings = {}; // 見出しのID → true。「全部畳む/開く」の影響を受けない
+  let changedAt = null; // PC間の同期で、後から変更したほうを選ぶために使う
   let warnedNoRecognizedRows = false;
   let controls = null;
   let anchorRunId = 0;
@@ -35,13 +36,37 @@ globalThis.CTT = globalThis.CTT || {};
 
   function persist() {
     if (conversationId) {
-      CTT.storage.save(CTT.storage.collapseKey(conversationId), {
-        defaultCollapsed,
-        overrides: { ...overrides },
-        collapsedHeadings: { ...collapsedHeadings },
-        changedAt: Date.now(), // PC間の同期で、後から変更したほうを選ぶために使う
-      });
+      changedAt = Date.now();
+      CTT.storage.save(CTT.storage.collapseKey(conversationId), getSyncState());
     }
+  }
+
+  // 一度も操作していない会話は、同期するデータがないので null を返す。
+  function getSyncState() {
+    const hasData =
+      changedAt !== null ||
+      defaultCollapsed ||
+      Object.keys(overrides).length > 0 ||
+      Object.keys(collapsedHeadings).length > 0;
+    if (!hasData) return null;
+    return {
+      defaultCollapsed,
+      overrides: { ...overrides },
+      collapsedHeadings: { ...collapsedHeadings },
+      changedAt,
+    };
+  }
+
+  // 同期の結果を反映する。変更時刻は結果のものを保つ（新しくすると他のPCの変更に勝ってしまう）。
+  function applySyncState(state) {
+    if (!state || !conversationId) return;
+    defaultCollapsed = state.defaultCollapsed ?? false;
+    overrides = state.overrides ?? {};
+    collapsedHeadings = state.collapsedHeadings ?? {};
+    changedAt = state.changedAt ?? null;
+    CTT.storage.save(CTT.storage.collapseKey(conversationId), state);
+    applyAll();
+    CTT.tree.update();
   }
 
   function isHeadingCollapsed(headingId) {
@@ -299,6 +324,7 @@ globalThis.CTT = globalThis.CTT || {};
     defaultCollapsed = false;
     overrides = {};
     collapsedHeadings = {};
+    changedAt = null;
     warnedNoRecognizedRows = false;
 
     const token = ++loadToken;
@@ -312,6 +338,7 @@ globalThis.CTT = globalThis.CTT || {};
     defaultCollapsed = saved?.defaultCollapsed ?? false;
     overrides = saved?.overrides ?? {};
     collapsedHeadings = saved?.collapsedHeadings ?? {};
+    changedAt = saved?.changedAt ?? null;
     isStateReady = true;
     applyAll();
     // 見出しの開閉は tree.js が適用するので、読み込み後に更新を伝える。
@@ -322,6 +349,8 @@ globalThis.CTT = globalThis.CTT || {};
     applyAll,
     areRowsRecognizable,
     setConversation,
+    getSyncState,
+    applySyncState,
     readRow,
     findScroller,
     findRow,

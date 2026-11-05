@@ -87,7 +87,8 @@ globalThis.CTT = globalThis.CTT || {};
     }
   }
 
-  window.addEventListener("pagehide", flush);
+  // バックグラウンド処理には window がないので globalThis を使う。
+  globalThis.addEventListener("pagehide", flush);
 
   // 拡張を更新すると、再読み込み前の古いページからは保存できなくなる。
   function isContextAlive() {
@@ -167,6 +168,7 @@ globalThis.CTT = globalThis.CTT || {};
     validateBackup,
     restoreBackup,
     save,
+    flush,
     load,
     collapseKey: (conversationId) => COLLAPSE_PREFIX + conversationId,
     outlineKey: (conversationId) => OUTLINE_PREFIX + conversationId,

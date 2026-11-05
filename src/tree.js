@@ -808,5 +808,27 @@ globalThis.CTT = globalThis.CTT || {};
     update();
   }
 
-  CTT.tree = { setConversation, update, moveToChild, parentOf, childEntries, stripLabel };
+  function getSyncState() {
+    const hasData = Object.keys(children).length > 0 || Object.keys(unlinked).length > 0;
+    return hasData ? { children: { ...children }, unlinked: { ...unlinked } } : null;
+  }
+
+  function applySyncState(state) {
+    if (!state || !conversationId) return;
+    children = state.children ?? {};
+    unlinked = state.unlinked ?? {};
+    persist();
+    update();
+  }
+
+  CTT.tree = {
+    setConversation,
+    getSyncState,
+    applySyncState,
+    update,
+    moveToChild,
+    parentOf,
+    childEntries,
+    stripLabel,
+  };
 })();
