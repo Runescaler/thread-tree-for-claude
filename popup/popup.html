@@ -54,8 +54,18 @@
         <button id="ctt-sync-save" type="button">保存して接続を確認</button>
         <button id="ctt-sync-remove" type="button">接続の設定を削除</button>
       </div>
-      <div id="ctt-sync-manual" class="ctt-actions" hidden>
-        <button id="ctt-sync-now" type="button">この会話を同期</button>
+      <div id="ctt-sync-manual" hidden>
+        <dl class="ctt-info">
+          <dt>最終同期</dt>
+          <dd id="ctt-sync-last">未実施</dd>
+          <dt>すべての会話の同期</dt>
+          <dd id="ctt-sync-bulk">未実施</dd>
+        </dl>
+        <p id="ctt-sync-error" class="ctt-error" role="alert" hidden></p>
+        <div class="ctt-actions">
+          <button id="ctt-sync-now" type="button">この会話を同期</button>
+          <button id="ctt-sync-all" type="button">すべての会話を同期</button>
+        </div>
       </div>
       <p id="ctt-sync-message" class="ctt-note" role="status"></p>
     </div>

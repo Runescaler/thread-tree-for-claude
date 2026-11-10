@@ -5,6 +5,12 @@ globalThis.CTT = globalThis.CTT || {};
   const API_ROOT = "https://api.github.com";
   const CONNECTION_TEST_PATH = ".ctt-connection-test.json";
 
+  function failure(action, status) {
+    const error = new Error(`${action}に失敗しました（${status}）`);
+    error.status = status;
+    return error;
+  }
+
   async function request(config, path, options = {}) {
     const response = await fetch(`${API_ROOT}/repos/${config.repo}${path}`, {
       ...options,
@@ -64,7 +70,7 @@ globalThis.CTT = globalThis.CTT || {};
     const path = conversationPath(conversationId);
     const file = await request(config, path);
     if (file.status === 404) return null;
-    if (!file.ok) throw new Error(`読み込みに失敗しました（${file.status}）`);
+    if (!file.ok) throw failure("読み込み", file.status);
     if (file.data.encoding === "base64" && file.data.content) {
       return { sha: file.data.sha, bundle: JSON.parse(decodeBase64(file.data.content)) };
     }
@@ -76,7 +82,7 @@ globalThis.CTT = globalThis.CTT || {};
       },
       cache: "no-store",
     });
-    if (!raw.ok) throw new Error(`読み込みに失敗しました（${raw.status}）`);
+    if (!raw.ok) throw failure("読み込み", raw.status);
     return { sha: file.data.sha, bundle: await raw.json() };
   }
 
@@ -91,11 +97,7 @@ globalThis.CTT = globalThis.CTT || {};
         ...(sha ? { sha } : {}),
       }),
     });
-    if (!result.ok) {
-      const error = new Error(`保存に失敗しました（${result.status}）`);
-      error.status = result.status;
-      throw error;
-    }
+    if (!result.ok) throw failure("保存", result.status);
     return result.data.content.sha;
   }
 

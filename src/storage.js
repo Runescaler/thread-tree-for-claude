@@ -7,6 +7,7 @@ globalThis.CTT = globalThis.CTT || {};
   const TREE_PREFIX = "ctt:tree:";
   const SETTINGS_KEY = "ctt:settings";
   const SYNC_CONFIG_KEY = "cttsync-config";
+  const SYNC_STATUS_KEY = "cttsync-status";
   const BUNDLE_VERSION = 1;
   const DEFAULT_SETTINGS = {
     enabled: true,
@@ -151,7 +152,37 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   async function removeSyncConfig() {
-    await chrome.storage.local.remove(SYNC_CONFIG_KEY);
+    await chrome.storage.local.remove([SYNC_CONFIG_KEY, SYNC_STATUS_KEY]);
+  }
+
+  // 同期の結果（最終同期時刻、直近のエラー、一括同期の進み具合）。このPCの状態なのでバックアップに入れない。
+  async function loadSyncStatus() {
+    const result = await chrome.storage.local.get(SYNC_STATUS_KEY);
+    return result[SYNC_STATUS_KEY] ?? {};
+  }
+
+  async function updateSyncStatus(changes) {
+    const status = await loadSyncStatus();
+    await chrome.storage.local.set({ [SYNC_STATUS_KEY]: { ...status, ...changes } });
+  }
+
+  function onSyncStatusChanged(listener) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !(SYNC_STATUS_KEY in changes)) return;
+      listener(changes[SYNC_STATUS_KEY].newValue ?? {});
+    });
+  }
+
+  // このPCに保存データがある会話のID。
+  async function listConversationIds() {
+    const keys = Object.keys(await chrome.storage.local.get(null));
+    const ids = new Set();
+    for (const prefix of [COLLAPSE_PREFIX, OUTLINE_PREFIX, TREE_PREFIX]) {
+      for (const key of keys) {
+        if (key.startsWith(prefix)) ids.add(key.slice(prefix.length));
+      }
+    }
+    return [...ids].filter((id) => /^[\w-]+$/.test(id));
   }
 
   CTT.storage = {
@@ -161,6 +192,10 @@ globalThis.CTT = globalThis.CTT || {};
     loadSyncConfig,
     saveSyncConfig,
     removeSyncConfig,
+    loadSyncStatus,
+    updateSyncStatus,
+    onSyncStatusChanged,
+    listConversationIds,
     loadSettings,
     saveSettings,
     onSettingsChanged,

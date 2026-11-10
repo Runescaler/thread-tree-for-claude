@@ -74,6 +74,44 @@ const SYNC_ERROR_TEXT = {
   "write-404": "書き込みの権限がありません。トークンの Contents を「Read and write」にしてください。設定は保存していません。",
 };
 
+function formatElapsed(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes < 1) return "たった今";
+  if (minutes < 60) return `${minutes}分前`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}時間前`;
+  return `${Math.floor(hours / 24)}日前`;
+}
+
+// 一括同期の記録が「実行中」のまま更新されていなければ、途中で止まったと見なす。
+const BULK_STALE_MS = 60000;
+
+function describeBulk(bulk) {
+  if (!bulk) return "未実施";
+  const progress = `${bulk.done} / ${bulk.total}件`;
+  const failed = bulk.failed > 0 ? `（失敗 ${bulk.failed}件）` : "";
+  if (bulk.running && Date.now() - bulk.updatedAt > BULK_STALE_MS) {
+    return `途中で止まりました：${progress}。もう一度押してください`;
+  }
+  if (bulk.running) return `実行中：${progress}${failed}`;
+  const finished = bulk.done === bulk.total ? "完了" : "中断";
+  return `${finished}：${progress}${failed}（${formatElapsed(bulk.updatedAt)}）`;
+}
+
+function showSyncStatus(status) {
+  document.getElementById("ctt-sync-last").textContent = status.lastSuccessAt
+    ? formatElapsed(status.lastSuccessAt)
+    : "未実施";
+  document.getElementById("ctt-sync-bulk").textContent = describeBulk(status.bulk);
+  document.getElementById("ctt-sync-all").disabled =
+    !!status.bulk?.running && Date.now() - status.bulk.updatedAt <= BULK_STALE_MS;
+  const errorElement = document.getElementById("ctt-sync-error");
+  errorElement.hidden = !status.lastError;
+  if (status.lastError) {
+    errorElement.textContent = `同期に失敗しました（${formatElapsed(status.lastError.at)}）：${status.lastError.message}`;
+  }
+}
+
 async function initSyncSettings() {
   const repoInput = document.getElementById("ctt-sync-repo");
   const tokenInput = document.getElementById("ctt-sync-token");
@@ -109,6 +147,30 @@ async function initSyncSettings() {
     }
   });
 
+  // 開いている会話は、タブが最新の状態を持っているのでタブに同期させ、一括同期からは外す。
+  document.getElementById("ctt-sync-all").addEventListener("click", async () => {
+    message.textContent = "開始しています…";
+    const tabs = await chrome.tabs.query({});
+    const skipIds = [];
+    await Promise.all(
+      tabs.map(async (tab) => {
+        try {
+          const { conversationId } = await chrome.tabs.sendMessage(tab.id, { type: "ctt:get-status" });
+          if (!conversationId) return;
+          skipIds.push(conversationId);
+          await chrome.tabs.sendMessage(tab.id, { type: "ctt:sync-now" });
+        } catch {
+          // claude.ai 以外のタブは応答しない。
+        }
+      })
+    );
+    await chrome.runtime.sendMessage({ type: "ctt:sync-all", skipIds });
+    message.textContent = "バックグラウンドで同期しています。ポップアップを閉じても続きます。";
+  });
+
+  CTT.storage.onSyncStatusChanged(showSyncStatus);
+  showSyncStatus(await CTT.storage.loadSyncStatus());
+
   const savedConfig = await CTT.storage.loadSyncConfig();
   showSavedState(savedConfig);
   if (savedConfig) message.textContent = "接続の設定は保存済みです。";
@@ -141,6 +203,7 @@ async function initSyncSettings() {
 
   document.getElementById("ctt-sync-remove").addEventListener("click", async () => {
     await CTT.storage.removeSyncConfig();
+    await chrome.action.setBadgeText({ text: "" });
     showSavedState(null);
     message.textContent = "接続の設定を削除しました。このPCからは通信しません。";
   });

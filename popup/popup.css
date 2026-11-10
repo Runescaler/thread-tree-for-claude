@@ -69,6 +69,13 @@ body {
   font: inherit;
 }
 
+.ctt-error {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid #d93025;
+  font-size: 12px;
+}
+
 [hidden] {
   display: none !important;
 }
