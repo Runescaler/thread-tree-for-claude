@@ -123,15 +123,33 @@ globalThis.CTT = globalThis.CTT || {};
 
   // 一番上の親から、指定した親（と見出し）までの階層を順に返す。
   function readLabelSegments(parentKey, heading) {
-    const segments = heading ? [heading.text] : [];
+    const segments = heading ? headingTexts(heading) : [];
     let key = parentKey;
     while (key) {
       segments.unshift(readParentText(key) || "回答");
       const child = children[key];
-      if (child?.heading) segments.unshift(child.heading.text);
+      if (child?.heading) segments.unshift(...headingTexts(child.heading));
       key = child?.parentKey;
     }
     return segments;
+  }
+
+  // 外側の見出しから順に返す。path がない以前の子は、その見出しだけにする。
+  function headingTexts(heading) {
+    return heading.path?.length ? [...heading.path] : [heading.text];
+  }
+
+  // 見出しを囲む外側の見出しと、その見出し自身の文字を、外側から順に返す。
+  function readHeadingPath(questionKey, sectionId, fallbackText) {
+    const answerRow = CTT.collapse.findRow(questionKey, "answer");
+    const message = answerRow && CTT.collapse.readRow(answerRow)?.assistantMessage;
+    if (!message) return [fallbackText];
+    const sections = readSections(questionKey, message);
+    const target = sections.find((section) => section.id === sectionId);
+    if (!target) return [fallbackText];
+    // sections は本文の順なので、外側の見出しは対象より前に並んでいる。
+    const outer = sections.filter((section) => section.elements.includes(target.element));
+    return [...outer.map((section) => section.text), target.text];
   }
 
   function stripLabel(text) {
@@ -716,7 +734,11 @@ globalThis.CTT = globalThis.CTT || {};
     askButton.className = "ctt-heading-ask";
     askButton.textContent = "ここに質問";
     askButton.addEventListener("click", () =>
-      arm(questionKey, { id: section.id, text: section.text })
+      arm(questionKey, {
+        id: section.id,
+        text: section.text,
+        path: readHeadingPath(questionKey, section.id, section.text),
+      })
     );
     controls.appendChild(askButton);
     return controls;
