@@ -338,6 +338,20 @@
   overflow: hidden !important;
 }
 
+/* 質問に添付した画像と、Claudeが出力した画像 */
+.ctt-child-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.ctt-child-images img {
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 6px;
+}
+
 .ctt-child-actions {
   display: flex;
   justify-content: flex-end;

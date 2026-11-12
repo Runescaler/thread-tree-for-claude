@@ -32,6 +32,10 @@ globalThis.CTT = globalThis.CTT || {};
   // 生成完了の直後は描画が続くことがあるので、少し待ってから内容を保存する。
   const CAPTURE_SETTLE_MS = 500;
   const UNSAFE_SELECTOR = "script, style, iframe, object, embed, button";
+  // 保存する画像の大きさ。同期先にも送るので、長い辺を縮めて1枚100KB前後にする。
+  const MAX_IMAGE_SIDE_PX = 800;
+  const IMAGE_QUALITY = 0.85;
+  const IMAGE_LOAD_WAIT_MS = 5000;
 
   let conversationId = null;
   let isReady = false;
@@ -42,6 +46,8 @@ globalThis.CTT = globalThis.CTT || {};
   // 解除した子のキー → 解除した時刻。他のPCとの同期で子が戻らないように残す。
   let unlinked = {};
   const sectionsCache = new WeakMap();
+  // 画像の取り込みを試した枚数。「質問キー:種類」→ 枚数
+  const imageAttempts = new Map();
   const finishedSeenAt = new Map();
   // この画面で親を指定して生成した子。完了したら箱へ画面を移動する。
   const childrenAwaitingMove = new Set();
@@ -316,9 +322,9 @@ globalThis.CTT = globalThis.CTT || {};
     }
   }
 
-  // 本文ブロックと、その外にある画像だけを元の順番で写す。
+  // 本文ブロックだけを写す。本文の外の画像は readImage で別に保存する（ボタンのアイコンを拾わないため）。
   function extractAnswerHtml(assistantMessage) {
-    const parts = [...assistantMessage.querySelectorAll(`${S.answerBody}, img`)].filter(
+    const parts = [...assistantMessage.querySelectorAll(S.answerBody)].filter(
       (el) => !el.parentElement.closest(S.answerBody)
     );
     const wrapper = document.createElement("div");
@@ -343,6 +349,73 @@ globalThis.CTT = globalThis.CTT || {};
     child.savedAt = Date.now();
     persist();
     if (childrenAwaitingMove.delete(childKey)) pendingMoveKey = childKey;
+  }
+
+  // 画像を縮小したデータにする。添付画像のURL（blob:）は再読み込みで使えなくなるので、URLではなく中身を保存する。
+  async function readImage(img) {
+    if (!img.complete) {
+      await new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+        setTimeout(resolve, IMAGE_LOAD_WAIT_MS);
+      });
+    }
+    const { naturalWidth: width, naturalHeight: height } = img;
+    if (!width || !height) return null;
+    const scale = Math.min(1, MAX_IMAGE_SIDE_PX / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    try {
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/webp", IMAGE_QUALITY);
+    } catch (error) {
+      console.warn("[Claude Thread Tree] 画像を保存できませんでした:", error.message);
+      return null;
+    }
+  }
+
+  // 箱へ移した子の元の行が画面に現れたら、まだ保存していない画像を取り込む。
+  // 画像は回答の完了より遅れて現れることがあるので、子を保存した後も行が現れるたびに確かめる。
+  function collectImages(info, row) {
+    const child = children[info.questionKey];
+    const isQuestion = info.role === "question";
+    const field = isQuestion ? "questionImages" : "answerImages";
+    const elements = [
+      ...(isQuestion ? row : info.assistantMessage).querySelectorAll(
+        isQuestion ? S.questionImage : S.deliveredImage
+      ),
+    ];
+    const jobKey = `${info.questionKey}:${field}`;
+    const savedCount = child[field]?.length ?? 0;
+    // 同じ枚数ではこのページで一度しか試さない（読み込めない画像で繰り返さないため）。
+    if (elements.length <= savedCount || (imageAttempts.get(jobKey) ?? 0) >= elements.length) return;
+    imageAttempts.set(jobKey, elements.length);
+
+    const token = loadToken;
+    Promise.all(elements.map(readImage)).then((images) => {
+      const current = children[info.questionKey];
+      const valid = images.filter(Boolean);
+      if (token !== loadToken || !current || valid.length <= (current[field]?.length ?? 0)) return;
+      current[field] = valid;
+      persist();
+      update();
+    });
+  }
+
+  // 保存した画像を表示する。同期先から来たデータなので、画像のデータ以外は使わない。
+  function buildImages(images, className) {
+    const safeImages = (images ?? []).filter((src) => /^data:image\/(webp|png|jpeg);base64,/.test(src));
+    if (safeImages.length === 0) return null;
+    const container = document.createElement("div");
+    container.className = className;
+    for (const src of safeImages) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      container.appendChild(img);
+    }
+    return container;
   }
 
   // 箱の中の子へ画面を移動する。親から順に開かないと、子の位置を測れない。
@@ -430,7 +503,9 @@ globalThis.CTT = globalThis.CTT || {};
     return entries
       .map(([key, child]) => {
         const collapsed = CTT.collapse.isCollapsed(key) ? 1 : 0;
-        return `${key}:${child.savedAt}:${collapsed}[${boxSignature(childrenOf(key))}]`;
+        // 画像は保存より後に増えることがあるので、枚数も目印に入れる。
+        const imageCount = (child.questionImages?.length ?? 0) + (child.answerImages?.length ?? 0);
+        return `${key}:${child.savedAt}:${imageCount}:${collapsed}[${boxSignature(childrenOf(key))}]`;
       })
       .join(",");
   }
@@ -472,9 +547,14 @@ globalThis.CTT = globalThis.CTT || {};
     wrapper.appendChild(header);
     if (collapsed) return wrapper;
 
+    const questionImages = buildImages(child.questionImages, "ctt-child-images");
+    if (questionImages) wrapper.appendChild(questionImages);
+
     const answer = document.createElement("div");
     answer.className = "ctt-child-answer";
     answer.appendChild(parseSavedHtml(child.answerHtml));
+    const answerImages = buildImages(child.answerImages, "ctt-child-images");
+    if (answerImages) answer.appendChild(answerImages);
 
     const askButton = document.createElement("button");
     askButton.type = "button";
@@ -794,6 +874,7 @@ globalThis.CTT = globalThis.CTT || {};
     capturePendingChildren(rows);
     for (const { row, info } of rows) {
       row.toggleAttribute(HIDDEN_CHILD_ATTR, !!info && isHiddenChild(info.questionKey));
+      if (info && isHiddenChild(info.questionKey)) collectImages(info, row);
       syncChildBox(row, info);
       placeAskButton(row);
       if (info?.role === "answer" && !isHiddenChild(info.questionKey)) syncHeadings(info);
@@ -811,6 +892,7 @@ globalThis.CTT = globalThis.CTT || {};
     children = {};
     unlinked = {};
     finishedSeenAt.clear();
+    imageAttempts.clear();
     childrenAwaitingMove.clear();
     pendingMoveKey = null;
     armedParentKey = null;

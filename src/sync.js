@@ -13,7 +13,15 @@ globalThis.CTT = globalThis.CTT || {};
     const localRank = CHILD_STATUS_RANK[local.status] ?? 0;
     const remoteRank = CHILD_STATUS_RANK[remote.status] ?? 0;
     if (localRank !== remoteRank) return localRank > remoteRank ? local : remote;
-    return (local.savedAt ?? 0) > (remote.savedAt ?? 0) ? local : remote;
+    if ((local.savedAt ?? 0) !== (remote.savedAt ?? 0)) {
+      return local.savedAt > remote.savedAt ? local : remote;
+    }
+    // 画像は子の保存より後に取り込むので、同じ子なら画像の多いほうを使う。
+    return imageCount(local) > imageCount(remote) ? local : remote;
+  }
+
+  function imageCount(child) {
+    return (child.questionImages?.length ?? 0) + (child.answerImages?.length ?? 0);
   }
 
   // 子は1件ずつ結合する。同じ質問を解除後に再び子にする操作はないので、解除を常に優先する。
