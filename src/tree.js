@@ -135,8 +135,10 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   // 外側の見出しから順に返す。path がない以前の子は、その見出しだけにする。
+  // 一時期、外側の見出しだけを path に保存していたので、最後が見出し自身でなければ付け足す。
   function headingTexts(heading) {
-    return heading.path?.length ? [...heading.path] : [heading.text];
+    const path = heading.path ?? [];
+    return path[path.length - 1] === heading.text ? [...path] : [...path, heading.text];
   }
 
   // 見出しを囲む外側の見出しと、その見出し自身の文字を、外側から順に返す。
