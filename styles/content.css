@@ -76,8 +76,11 @@
   box-shadow: var(--ctt-shadow);
 }
 
-/* display: none だと仮想スクロールが高さを記憶しないので 1px にする */
-[ctt-role="answer"][ctt-collapsed] {
+/*
+  display: none だと仮想スクロールが高さを記憶しないので 1px にする。
+  :root を付けるのは、Claude 側の行の height: auto !important（2026年12月に確認）と詳細度が同じで負けるため。
+*/
+:root [ctt-role="answer"][ctt-collapsed] {
   height: 1px !important;
   min-height: 0 !important;
   overflow: hidden !important;
@@ -88,11 +91,20 @@
   overflow: hidden;
 }
 
+/*
+  開閉ボタンは質問の行を基準に置く。行の position は Claude 側の変更で変わることがあるので、拡張で指定する。
+  static になると、ボタンが一覧の外枠などを基準に置かれ、全部が同じ場所に重なって見えなくなる。
+*/
+:root [ctt-role="question"] {
+  position: relative;
+}
+
 .ctt-toggle {
   position: absolute;
   top: 12px;
   left: 0;
-  z-index: 1;
+  /* 質問の吹き出しなどが z-index を持つと、その下に隠れるので高めにする */
+  z-index: 10;
   width: 32px;
   height: 32px;
   padding: 0;
