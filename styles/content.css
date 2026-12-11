@@ -78,7 +78,8 @@
 
 /*
   display: none だと仮想スクロールが高さを記憶しないので 1px にする。
-  :root を付けるのは、Claude 側の行の height: auto !important（2026年12月に確認）と詳細度が同じで負けるため。
+  Claude 側の行の .shell-turn[data-index] { height: auto !important }（詳細度 (0,2,0)、2026年12月に確認）に
+  勝つよう、:root を付けて (0,3,0) にしている。同点だと後から読まれる Claude 側が勝つ。
 */
 :root [ctt-role="answer"][ctt-collapsed] {
   height: 1px !important;
@@ -343,8 +344,12 @@
   text-overflow: ellipsis;
 }
 
-/* 箱へ移した子の元の行。折りたたみと同じ理由で display: none は使わない */
-[ctt-child-hidden] {
+/*
+  箱へ移した子の元の行。折りたたみと同じ理由で display: none は使わない。
+  Claude 側の .shell-turn[data-index] { height: auto !important } は詳細度 (0,2,0) で、
+  同点だと後から読まれる Claude 側が勝つ。:root と属性2つで (0,3,0) にして上回る（2026年12月に確認）。
+*/
+:root [ctt-role][ctt-child-hidden] {
   height: 1px !important;
   min-height: 0 !important;
   overflow: hidden !important;
