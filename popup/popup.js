@@ -266,6 +266,9 @@ async function init() {
   const settings = await CTT.storage.loadSettings();
   showLastBackup(settings.lastBackupAt);
   document.getElementById("ctt-export").addEventListener("click", exportBackup);
+  document.getElementById("ctt-open-guide").addEventListener("click", () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
+  });
   // ファイルの選択画面を開くとポップアップが閉じることがあるので、タブで開く。
   document.getElementById("ctt-open-restore").addEventListener("click", () => {
     chrome.tabs.create({ url: chrome.runtime.getURL("popup/popup.html?restore") });

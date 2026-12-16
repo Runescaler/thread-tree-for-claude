@@ -53,13 +53,67 @@ console.log("[Thread Tree for Claude] 読み込まれました");
     }
   }
 
-  function showNotice(text) {
-    if (!stopNotice) {
-      stopNotice = document.createElement("div");
-      stopNotice.className = "ctt-stop-notice";
+  // 通知の種類ごとの文。停止は拡張の不具合の可能性があるので、報告先も出す。
+  const NOTICES = {
+    stopped: { text: "Thread Tree for Claude：画面の変更を検出したので停止しました", report: true },
+    updated: {
+      text: "Thread Tree for Claude：拡張が更新されました。保存できないので、このページを再読み込みしてください",
+      report: false,
+    },
+  };
+  const REPORT_URL = "https://github.com/Runescaler/thread-tree-for-claude/issues";
+  // 閉じた通知は、ページを読み込み直すまで出し直さない。
+  const dismissedNotices = new Set();
+  let shownNoticeKind = null;
+
+  function buildNotice(kind) {
+    const notice = document.createElement("div");
+    notice.className = "ctt-stop-notice";
+    notice.setAttribute("role", "status");
+
+    const text = document.createElement("span");
+    text.className = "ctt-stop-notice-text";
+    text.textContent = NOTICES[kind].text;
+    notice.appendChild(text);
+
+    if (NOTICES[kind].report) {
+      const link = document.createElement("a");
+      link.className = "ctt-stop-notice-report";
+      link.href = REPORT_URL;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "GitHub で報告";
+      notice.appendChild(link);
     }
-    if (stopNotice.textContent !== text) stopNotice.textContent = text;
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "ctt-stop-notice-close";
+    close.textContent = "×";
+    close.title = "閉じる";
+    close.setAttribute("aria-label", "閉じる");
+    close.addEventListener("click", () => {
+      dismissedNotices.add(kind);
+      hideNotice();
+    });
+    notice.appendChild(close);
+    return notice;
+  }
+
+  function showNotice(kind) {
+    if (dismissedNotices.has(kind)) return;
+    if (shownNoticeKind !== kind) {
+      hideNotice();
+      stopNotice = buildNotice(kind);
+      shownNoticeKind = kind;
+    }
     if (!stopNotice.isConnected) document.body.appendChild(stopNotice);
+  }
+
+  function hideNotice() {
+    stopNotice?.remove();
+    stopNotice = null;
+    shownNoticeKind = null;
   }
 
   function stop() {
@@ -68,13 +122,13 @@ console.log("[Thread Tree for Claude] 読み込まれました");
       "[Thread Tree for Claude] 質問と回答の行を判別できないため停止しました。保存データは残っています"
     );
     removeEverythingAdded();
-    showNotice("Thread Tree for Claude：画面の変更を検出したので停止しました");
+    showNotice("stopped");
   }
 
   function resume() {
     CTT.runtime.isStopped = false;
     unhealthySince = null;
-    stopNotice?.remove();
+    hideNotice();
     console.log("[Thread Tree for Claude] 行を判別できるようになったので再開しました");
   }
 
@@ -121,7 +175,7 @@ console.log("[Thread Tree for Claude] 読み込まれました");
     }
     applyDisplaySettings();
     if (!CTT.storage.isContextAlive()) {
-      showNotice("Thread Tree for Claude：拡張が更新されました。保存できないので、このページを再読み込みしてください");
+      showNotice("updated");
     }
     CTT.collapse.applyAll();
     CTT.outline.update();
@@ -189,7 +243,7 @@ console.log("[Thread Tree for Claude] 読み込まれました");
     if (enabled) {
       sync();
     } else {
-      stopNotice?.remove();
+      hideNotice();
       removeEverythingAdded();
     }
   }

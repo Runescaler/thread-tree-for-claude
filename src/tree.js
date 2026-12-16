@@ -271,6 +271,7 @@ globalThis.CTT = globalThis.CTT || {};
     button.type = "button";
     button.className = ASK_BUTTON_CLASS;
     button.textContent = "ここに質問";
+    button.title = "この回答についての質問として送ります。回答はこの下の箱にまとまります";
     // 行は再利用されることがあるので、キーは押した時点の行から読む。
     button.addEventListener("click", () => {
       const info = CTT.collapse.readRow(button.parentElement);
@@ -562,6 +563,7 @@ globalThis.CTT = globalThis.CTT || {};
     askButton.type = "button";
     askButton.className = "ctt-child-ask";
     askButton.textContent = "ここに質問";
+    askButton.title = "この子についての質問として送ります（孫になります）";
     askButton.addEventListener("click", () => arm(key));
 
     const unlinkButton = document.createElement("button");
@@ -817,6 +819,7 @@ globalThis.CTT = globalThis.CTT || {};
     askButton.type = "button";
     askButton.className = "ctt-heading-ask";
     askButton.textContent = "ここに質問";
+    askButton.title = "この見出しについての質問として送ります。回答は見出しの下の箱にまとまります";
     askButton.addEventListener("click", () =>
       arm(questionKey, {
         id: section.id,

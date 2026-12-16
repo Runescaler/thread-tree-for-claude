@@ -1,4 +1,5 @@
 // バックグラウンド処理。claude.ai のページからはGitHubへ通信できないので、ここで代わりに行う。
+// ほかに、インストール直後に使い方のページを開く。
 // 同期の結果を記録し、失敗したら拡張のアイコンに「!」を出す。
 importScripts("storage.js", "github.js", "sync.js");
 
@@ -110,6 +111,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!handler) return false;
   handle(handler, message).then(sendResponse);
   return true; // 応答が非同期であることを伝える
+});
+
+// 初めて入れたときだけ使い方のページを開く。更新のときは開かない。
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason !== "install") return;
+  chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
 });
 
 // ブラウザを再起動するとバッジが消えるので、記録から出し直す。

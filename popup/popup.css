@@ -9,9 +9,28 @@ body {
   font: 13px / 1.5 system-ui, sans-serif;
 }
 
+.ctt-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .ctt-title {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 14px;
+}
+
+.ctt-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: LinkText;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .ctt-row {
