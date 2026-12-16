@@ -265,6 +265,16 @@ console.log("[Thread Tree for Claude] 読み込まれました");
         .catch((error) => sendResponse({ ok: false, error: error.message }));
       return true; // 応答が非同期であることを伝える
     }
+    // ポップアップで保存データを消したとき。conversationId が null なら、すべての会話を消した。
+    // メモリーの状態が残っていると次の操作で書き戻すので、空の保存データから読み込み直す。
+    if (message?.type === "ctt:data-cleared") {
+      const conversationId = location.pathname.match(/^\/chat\/([^/]+)/)?.[1] ?? null;
+      if (message.conversationId && message.conversationId !== conversationId) return false;
+      CTT.storage.discardPending(message.conversationId);
+      removeEverythingAdded();
+      currentPath = null;
+      sync();
+    }
     return false;
   });
   CTT.storage.onSettingsChanged((settings) => {

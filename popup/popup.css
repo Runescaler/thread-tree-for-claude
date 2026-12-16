@@ -95,6 +95,23 @@ body {
   font-size: 12px;
 }
 
+.ctt-confirm {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid rgb(128 128 128 / 40%);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.ctt-confirm p {
+  margin: 0 0 6px;
+}
+
+.ctt-danger {
+  color: #d93025;
+  font-weight: bold;
+}
+
 [hidden] {
   display: none !important;
 }

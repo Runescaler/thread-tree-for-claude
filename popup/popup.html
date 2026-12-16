@@ -44,6 +44,23 @@
       </div>
       <p class="ctt-note">ファイルには質問と回答のコピーが含まれます。</p>
 
+      <h2 class="ctt-section-title">データの削除</h2>
+      <div class="ctt-actions">
+        <button id="ctt-clear-conversation" type="button">この会話のデータを消す</button>
+        <button id="ctt-clear-all" type="button">すべて消す</button>
+      </div>
+      <p id="ctt-clear-hint" class="ctt-note" hidden>「この会話のデータを消す」は、claude.ai の会話を開いたタブで使えます。</p>
+      <div id="ctt-clear-confirm" class="ctt-confirm" hidden>
+        <p id="ctt-clear-summary"></p>
+        <p>元に戻せません。必要なら先にバックアップを保存してください。</p>
+        <p id="ctt-clear-sync-note" class="ctt-error" hidden>同期先のデータは消えないため、次の同期で戻ります。戻したくないときは、先に「接続の設定を削除」を押してください。</p>
+        <div class="ctt-actions">
+          <button id="ctt-clear-run" class="ctt-danger" type="button">消す</button>
+          <button id="ctt-clear-cancel" type="button">やめる</button>
+        </div>
+      </div>
+      <p id="ctt-clear-message" class="ctt-note" role="status"></p>
+
       <h2 class="ctt-section-title">PC間の同期</h2>
       <div class="ctt-field">
         <label for="ctt-sync-repo">リポジトリ（所有者/名前）</label>

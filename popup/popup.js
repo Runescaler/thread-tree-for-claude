@@ -15,15 +15,21 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function showStatus() {
+// 拡張が動いていないタブや、更新後に再読み込みしていないタブは応答しないので null を返す。
+async function requestActiveTabStatus() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
-    const response = await chrome.tabs.sendMessage(tab.id, { type: "ctt:get-status" });
-    statusElement.textContent = STATUS_TEXT[response.status] ?? response.status;
+    return await chrome.tabs.sendMessage(tab.id, { type: "ctt:get-status" });
   } catch {
-    // 拡張が動いていないタブや、更新後に再読み込みしていないタブは応答しない。
-    statusElement.textContent = "応答なし（claude.ai 以外のタブ、または再読み込みが必要です）";
+    return null;
   }
+}
+
+async function showStatus() {
+  const response = await requestActiveTabStatus();
+  statusElement.textContent = response
+    ? STATUS_TEXT[response.status] ?? response.status
+    : "応答なし（claude.ai 以外のタブ、または再読み込みが必要です）";
 }
 
 async function showUsage() {
@@ -209,6 +215,76 @@ async function initSyncSettings() {
   });
 }
 
+// 開いているタブはメモリーに状態を持っているので、消したことを伝えて読み込み直させる。
+async function notifyTabsCleared(conversationId) {
+  const tabs = await chrome.tabs.query({});
+  await Promise.all(
+    tabs.map(async (tab) => {
+      try {
+        await chrome.tabs.sendMessage(tab.id, { type: "ctt:data-cleared", conversationId });
+      } catch {
+        // claude.ai 以外のタブは応答しない。
+      }
+    })
+  );
+}
+
+// 押してすぐには消さず、確認の欄を出す。ポップアップでは confirm() が使えないことがある。
+async function initClearData() {
+  const conversationButton = document.getElementById("ctt-clear-conversation");
+  const confirmBox = document.getElementById("ctt-clear-confirm");
+  const summary = document.getElementById("ctt-clear-summary");
+  const syncNote = document.getElementById("ctt-clear-sync-note");
+  const message = document.getElementById("ctt-clear-message");
+  // { all: true } か { conversationId }。確認の欄を閉じたら null に戻す。
+  let target = null;
+
+  const conversationId = (await requestActiveTabStatus())?.conversationId ?? null;
+  conversationButton.disabled = !conversationId;
+  document.getElementById("ctt-clear-hint").hidden = !!conversationId;
+
+  const openConfirm = async (nextTarget) => {
+    target = nextTarget;
+    message.textContent = "";
+    if (target.all) {
+      const count = (await CTT.storage.listConversationIds()).length;
+      summary.textContent = `このPCにある ${count} 件の会話の、親子・目次・開閉の状態をすべて消します。設定と同期の接続設定は残ります。`;
+    } else {
+      summary.textContent = "この会話の親子・目次・開閉の状態を消します。";
+    }
+    syncNote.hidden = !(await CTT.storage.loadSyncConfig());
+    confirmBox.hidden = false;
+  };
+
+  const closeConfirm = () => {
+    target = null;
+    confirmBox.hidden = true;
+  };
+
+  conversationButton.addEventListener("click", () => openConfirm({ conversationId }));
+  document.getElementById("ctt-clear-all").addEventListener("click", () => openConfirm({ all: true }));
+  document.getElementById("ctt-clear-cancel").addEventListener("click", closeConfirm);
+
+  document.getElementById("ctt-clear-run").addEventListener("click", async () => {
+    if (!target) return;
+    const { all } = target;
+    closeConfirm();
+    try {
+      if (all) {
+        await CTT.storage.removeAllData();
+      } else {
+        await CTT.storage.removeConversationData(conversationId);
+      }
+      await notifyTabsCleared(all ? null : conversationId);
+      message.textContent = all ? "すべての会話のデータを消しました。" : "この会話のデータを消しました。";
+    } catch (error) {
+      console.warn("[Thread Tree for Claude] データの削除に失敗しました:", error);
+      message.textContent = "消せませんでした。もう一度試してください。";
+    }
+    await showUsage();
+  });
+}
+
 function initRestorePage() {
   document.body.classList.add("ctt-restore-page");
   document.getElementById("ctt-main").hidden = true;
@@ -285,7 +361,7 @@ async function init() {
       CTT.storage.saveSettings({ [key]: checkbox.checked });
     });
   }
-  await Promise.all([showStatus(), showUsage(), initSyncSettings()]);
+  await Promise.all([showStatus(), showUsage(), initClearData(), initSyncSettings()]);
 }
 
 init();

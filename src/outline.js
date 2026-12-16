@@ -380,7 +380,8 @@ globalThis.CTT = globalThis.CTT || {};
     // /new から /chat/<uuid> へ変わるときは同じ会話が続くので、行を覚えない。
     cancelSearch();
     setStatus("");
-    if (conversationId) transitionKeys = renderedKeys();
+    // データを消した後に同じ会話を読み込み直すときも、画面の行はこの会話のものなので覚えない。
+    if (conversationId && conversationId !== nextConversationId) transitionKeys = renderedKeys();
 
     conversationId = nextConversationId;
     isReady = false;

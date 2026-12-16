@@ -77,6 +77,33 @@ globalThis.CTT = globalThis.CTT || {};
     saveTimer = setTimeout(flush, SAVE_DELAY_MS);
   }
 
+  function conversationKeys(conversationId) {
+    return [COLLAPSE_PREFIX, OUTLINE_PREFIX, TREE_PREFIX].map((prefix) => prefix + conversationId);
+  }
+
+  // まだ書き込んでいない保存を捨てる。消したデータを書き戻さないため。null ならすべての会話が対象。
+  function discardPending(conversationId) {
+    const keys = conversationId ? conversationKeys(conversationId) : null;
+    for (const key of Object.keys(pending)) {
+      if (keys ? keys.includes(key) : isBackupKey(key)) delete pending[key];
+    }
+    if (Object.keys(pending).length === 0) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+  }
+
+  // 1つの会話のデータ（開閉・目次・親子）を消す。設定と同期の接続設定は残す。
+  async function removeConversationData(conversationId) {
+    await chrome.storage.local.remove(conversationKeys(conversationId));
+  }
+
+  // バックアップに入るデータをすべて消す。古い版のキーも ctt: で始まるので一緒に消える。
+  async function removeAllData() {
+    const keys = Object.keys(await chrome.storage.local.get(null)).filter(isBackupKey);
+    await chrome.storage.local.remove(keys);
+  }
+
   async function load(key) {
     flush();
     try {
@@ -202,6 +229,9 @@ globalThis.CTT = globalThis.CTT || {};
     createBackup,
     validateBackup,
     restoreBackup,
+    removeConversationData,
+    removeAllData,
+    discardPending,
     save,
     flush,
     load,
