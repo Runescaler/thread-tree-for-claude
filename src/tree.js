@@ -204,7 +204,7 @@ globalThis.CTT = globalThis.CTT || {};
 
   function warnIfFailed(succeeded) {
     if (!succeeded) {
-      console.warn("[Claude Thread Tree] 入力欄を書き換えられませんでした。印は付きません");
+      console.warn("[Thread Tree for Claude] 入力欄を書き換えられませんでした。印は付きません");
     }
     return succeeded;
   }
@@ -213,7 +213,7 @@ globalThis.CTT = globalThis.CTT || {};
   function writeLabel(label) {
     const input = document.querySelector(S.chatInput);
     if (!input) {
-      console.warn("[Claude Thread Tree] 入力欄が見つからないため、印を付けられません");
+      console.warn("[Thread Tree for Claude] 入力欄が見つからないため、印を付けられません");
       return;
     }
     input.focus();
@@ -339,7 +339,7 @@ globalThis.CTT = globalThis.CTT || {};
       child.status = "failed";
       persist();
       console.warn(
-        `[Claude Thread Tree] 回答の本文を取得できませんでした。元の行のまま表示します: ${childKey.slice(0, 8)}`
+        `[Thread Tree for Claude] 回答の本文を取得できませんでした。元の行のまま表示します: ${childKey.slice(0, 8)}`
       );
       return;
     }
@@ -370,7 +370,7 @@ globalThis.CTT = globalThis.CTT || {};
       canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/webp", IMAGE_QUALITY);
     } catch (error) {
-      console.warn("[Claude Thread Tree] 画像を保存できませんでした:", error.message);
+      console.warn("[Thread Tree for Claude] 画像を保存できませんでした:", error.message);
       return null;
     }
   }
@@ -437,7 +437,7 @@ globalThis.CTT = globalThis.CTT || {};
       const rect = childElement?.getBoundingClientRect();
       if (!rect || rect.height === 0 || !questionRow) {
         console.warn(
-          `[Claude Thread Tree] 移動先の子を表示できませんでした: 要素 ${!!childElement}、高さ ${rect?.height ?? "なし"}、質問の行 ${!!questionRow}`
+          `[Thread Tree for Claude] 移動先の子を表示できませんでした: 要素 ${!!childElement}、高さ ${rect?.height ?? "なし"}、質問の行 ${!!questionRow}`
         );
         return 0;
       }

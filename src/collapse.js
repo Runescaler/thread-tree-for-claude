@@ -173,7 +173,7 @@ globalThis.CTT = globalThis.CTT || {};
   function captureAnchor() {
     const scroller = findScroller();
     if (!scroller) {
-      console.warn("[Claude Thread Tree] スクロール要素が見つからないため、位置補正をしません");
+      console.warn("[Thread Tree for Claude] スクロール要素が見つからないため、位置補正をしません");
       return null;
     }
     const viewTop = scroller.getBoundingClientRect().top;
@@ -285,7 +285,7 @@ globalThis.CTT = globalThis.CTT || {};
 
     if (rows.length > 0 && !warnedNoRecognizedRows && rows.every(({ info }) => !info)) {
       warnedNoRecognizedRows = true;
-      console.warn("[Claude Thread Tree] 質問・回答の行を判別できません。折りたたみは動きません");
+      console.warn("[Thread Tree for Claude] 質問・回答の行を判別できません。折りたたみは動きません");
     }
 
     const streamingKeys = new Set(

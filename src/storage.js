@@ -11,7 +11,7 @@ globalThis.CTT = globalThis.CTT || {};
   const BUNDLE_VERSION = 1;
   const DEFAULT_SETTINGS = {
     enabled: true,
-    insertLabel: true,
+    insertLabel: false,
     showOutline: true,
     showCollapseButtons: true,
     lastBackupAt: null,
@@ -53,7 +53,7 @@ globalThis.CTT = globalThis.CTT || {};
   let saveTimer = null;
 
   function warnFailure(action, error) {
-    console.warn(`[Claude Thread Tree] ${action}に失敗しました:`, error);
+    console.warn(`[Thread Tree for Claude] ${action}に失敗しました:`, error);
   }
 
   function flush() {

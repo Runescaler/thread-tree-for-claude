@@ -242,7 +242,7 @@ globalThis.CTT = globalThis.CTT || {};
     cancelSearch();
     const scroller = CTT.collapse.findScroller();
     if (!scroller) {
-      console.warn("[Claude Thread Tree] スクロール要素が見つからないため移動できません");
+      console.warn("[Thread Tree for Claude] スクロール要素が見つからないため移動できません");
       return;
     }
     if (CTT.collapse.findRow(questionKey, "question")) {

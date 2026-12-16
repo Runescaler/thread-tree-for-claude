@@ -58,7 +58,7 @@ globalThis.CTT = globalThis.CTT || {};
   function runAutomatically() {
     if (!conversationId || CTT.runtime?.isStopped || !CTT.storage.isContextAlive()) return;
     enqueue(conversationId).catch((error) => {
-      console.warn("[Claude Thread Tree] 同期に失敗しました:", error.message);
+      console.warn("[Thread Tree for Claude] 同期に失敗しました:", error.message);
     });
   }
 
@@ -79,7 +79,7 @@ globalThis.CTT = globalThis.CTT || {};
     CTT.storage.flush();
     chrome.runtime
       .sendMessage({ type: "ctt:sync-stored", conversationId })
-      .catch((error) => console.warn("[Claude Thread Tree] 同期に失敗しました:", error.message));
+      .catch((error) => console.warn("[Thread Tree for Claude] 同期に失敗しました:", error.message));
   }
 
   // ready は各機能の読み込みの完了。完了前の状態と結合すると、空のデータとして扱ってしまう。

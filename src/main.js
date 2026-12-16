@@ -1,11 +1,11 @@
-console.log("[Claude Thread Tree] 読み込まれました");
+console.log("[Thread Tree for Claude] 読み込まれました");
 
 (() => {
   const missingModules = ["selectors", "storage", "collapse", "outline", "tree", "sync", "autosync"].filter(
     (name) => !globalThis.CTT?.[name]
   );
   if (missingModules.length > 0) {
-    console.warn("[Claude Thread Tree] 読み込めていないファイルがあります:", missingModules);
+    console.warn("[Thread Tree for Claude] 読み込めていないファイルがあります:", missingModules);
     return;
   }
 
@@ -26,14 +26,14 @@ console.log("[Claude Thread Tree] 読み込まれました");
   let themeCanvasContext = null;
 
   // 各機能はこれを見て、停止中は画面に手を加えない。
-  CTT.runtime = { isStopped: false, settings: { insertLabel: true } };
+  CTT.runtime = { isStopped: false, settings: { insertLabel: false } };
 
   function watchForMissingList() {
     clearTimeout(listWarningTimer);
     if (!location.pathname.startsWith("/chat/")) return;
     listWarningTimer = setTimeout(() => {
       if (!document.querySelector(S.transcriptList)) {
-        console.warn("[Claude Thread Tree] メッセージ一覧が見つかりません");
+        console.warn("[Thread Tree for Claude] メッセージ一覧が見つかりません");
       }
     }, LIST_WAIT_MS);
   }
@@ -65,17 +65,17 @@ console.log("[Claude Thread Tree] 読み込まれました");
   function stop() {
     CTT.runtime.isStopped = true;
     console.warn(
-      "[Claude Thread Tree] 質問と回答の行を判別できないため停止しました。保存データは残っています"
+      "[Thread Tree for Claude] 質問と回答の行を判別できないため停止しました。保存データは残っています"
     );
     removeEverythingAdded();
-    showNotice("Claude Thread Tree：画面の変更を検出したので停止しました");
+    showNotice("Thread Tree for Claude：画面の変更を検出したので停止しました");
   }
 
   function resume() {
     CTT.runtime.isStopped = false;
     unhealthySince = null;
     stopNotice?.remove();
-    console.log("[Claude Thread Tree] 行を判別できるようになったので再開しました");
+    console.log("[Thread Tree for Claude] 行を判別できるようになったので再開しました");
   }
 
   function checkHealth() {
@@ -121,7 +121,7 @@ console.log("[Claude Thread Tree] 読み込まれました");
     }
     applyDisplaySettings();
     if (!CTT.storage.isContextAlive()) {
-      showNotice("Claude Thread Tree：拡張が更新されました。保存できないので、このページを再読み込みしてください");
+      showNotice("Thread Tree for Claude：拡張が更新されました。保存できないので、このページを再読み込みしてください");
     }
     CTT.collapse.applyAll();
     CTT.outline.update();

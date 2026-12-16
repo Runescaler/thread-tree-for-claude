@@ -82,7 +82,7 @@ async function syncAll(skipIds) {
       } catch (error) {
         bulk.failed += 1;
         await recordFailure(describeError(error));
-        console.warn(`[Claude Thread Tree] 一括同期に失敗しました: ${id.slice(0, 8)}`, error.message);
+        console.warn(`[Thread Tree for Claude] 一括同期に失敗しました: ${id.slice(0, 8)}`, error.message);
         // トークンや権限の問題は、残りの会話でも同じなので止める。
         if ([401, 403, 404].includes(error.status) || error instanceof TypeError) break;
       }
@@ -101,7 +101,7 @@ async function syncAll(skipIds) {
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "ctt:sync-all") {
     syncAll(message.skipIds ?? []).catch((error) =>
-      console.warn("[Claude Thread Tree] 一括同期を中断しました:", error.message)
+      console.warn("[Thread Tree for Claude] 一括同期を中断しました:", error.message)
     );
     sendResponse({ ok: true });
     return false;

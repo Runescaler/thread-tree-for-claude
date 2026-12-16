@@ -46,7 +46,7 @@ function backupFileName() {
   const now = new Date();
   const pad = (value) => String(value).padStart(2, "0");
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return `claude-thread-tree-backup-${date}.json`;
+  return `thread-tree-for-claude-backup-${date}.json`;
 }
 
 async function exportBackup() {
@@ -250,7 +250,7 @@ function initRestorePage() {
       await CTT.storage.restoreBackup(pendingData);
       message.textContent = "復元しました。開いている claude.ai のタブを再読み込みしてください。";
     } catch (error) {
-      console.warn("[Claude Thread Tree] 復元に失敗しました:", error);
+      console.warn("[Thread Tree for Claude] 復元に失敗しました:", error);
       message.textContent = "復元に失敗しました。もう一度試してください。";
     }
     pendingData = null;
