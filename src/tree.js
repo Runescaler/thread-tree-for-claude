@@ -14,7 +14,8 @@ globalThis.CTT = globalThis.CTT || {};
   const FAMILY_ATTR = "ctt-family";
   // 色と大きさの段階の上限。それより深い階層は同じ見た目にする。
   const MAX_STEP = 4;
-  const LABEL_PATTERN = /^〔親: [^〕]*〕/;
+  // 今の印〔「A > B」について〕と、過去の会話の印〔親: A > B〕の両方を印として見分ける。
+  const LABEL_PATTERN = /^〔(?:「[^〕]*」について|親: [^〕]*)〕/;
   const LABEL_TEXT_LENGTH = 30;
   const LABEL_TEXT_LENGTH_DEEP = 20;
   const BOX_HEADING_ATTR = "ctt-box-heading";
@@ -175,11 +176,12 @@ globalThis.CTT = globalThis.CTT || {};
     return text.slice(0, maxLength).replaceAll("〕", ")");
   }
 
+  // Claudeの個人設定に説明がなくても通じるよう、「どこについての質問か」を文で示す。
   // 階層が深いと印が長くなるので、3段以上では1段あたりの文字数を減らす。
   function buildLabel(segments) {
     const maxLength = segments.length >= 3 ? LABEL_TEXT_LENGTH_DEEP : LABEL_TEXT_LENGTH;
     const path = segments.map((segment) => shortenForLabel(segment, maxLength)).join(" > ");
-    return `〔親: ${path}〕`;
+    return `〔「${path}」について〕`;
   }
 
   function firstInputText(input) {
