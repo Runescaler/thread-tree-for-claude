@@ -8,99 +8,104 @@
   <body>
     <div class="ctt-header">
       <h1 class="ctt-title">Thread Tree for Claude</h1>
-      <button id="ctt-open-guide" class="ctt-link" type="button">使い方</button>
+      <button id="ctt-open-guide" class="ctt-link" type="button" data-i18n="popupGuide">使い方</button>
     </div>
 
     <div id="ctt-main">
       <label class="ctt-row">
-        <span>拡張を有効にする</span>
+        <span data-i18n="popupEnabled">拡張を有効にする</span>
         <input id="ctt-enabled" type="checkbox" />
       </label>
       <label class="ctt-row">
-        <span>質問に親の印を自動で付ける</span>
+        <span data-i18n="popupInsertLabel">質問に親の印を自動で付ける</span>
         <input data-setting="insertLabel" type="checkbox" />
       </label>
       <label class="ctt-row">
-        <span>目次ボタンを表示する</span>
+        <span data-i18n="popupShowOutline">目次ボタンを表示する</span>
         <input data-setting="showOutline" type="checkbox" />
       </label>
       <label class="ctt-row">
-        <span>全部畳む/開くを表示する</span>
+        <span data-i18n="popupShowCollapseButtons">全部畳む/開くを表示する</span>
         <input data-setting="showCollapseButtons" type="checkbox" />
       </label>
 
       <dl class="ctt-info">
-        <dt>このタブの状態</dt>
-        <dd id="ctt-status">確認中…</dd>
-        <dt>保存データの量</dt>
-        <dd id="ctt-usage">確認中…</dd>
-        <dt>最終バックアップ</dt>
-        <dd id="ctt-last-backup">確認中…</dd>
+        <dt data-i18n="popupTabStatus">このタブの状態</dt>
+        <dd id="ctt-status" data-i18n="popupChecking">確認中…</dd>
+        <dt data-i18n="popupUsage">保存データの量</dt>
+        <dd id="ctt-usage" data-i18n="popupChecking">確認中…</dd>
+        <dt data-i18n="popupLastBackup">最終バックアップ</dt>
+        <dd id="ctt-last-backup" data-i18n="popupChecking">確認中…</dd>
       </dl>
 
       <div class="ctt-actions">
-        <button id="ctt-export" type="button">バックアップを保存</button>
-        <button id="ctt-open-restore" type="button">バックアップから復元</button>
+        <button id="ctt-export" type="button" data-i18n="backupExport">バックアップを保存</button>
+        <button id="ctt-open-restore" type="button" data-i18n="backupOpenRestore">バックアップから復元</button>
       </div>
-      <p class="ctt-note">ファイルには質問と回答のコピーが含まれます。</p>
+      <p class="ctt-note" data-i18n="backupNote">ファイルには質問と回答のコピーが含まれます。</p>
 
-      <h2 class="ctt-section-title">データの削除</h2>
+      <h2 class="ctt-section-title" data-i18n="clearTitle">データの削除</h2>
       <div class="ctt-actions">
-        <button id="ctt-clear-conversation" type="button">この会話のデータを消す</button>
-        <button id="ctt-clear-all" type="button">すべて消す</button>
+        <button id="ctt-clear-conversation" type="button" data-i18n="clearConversation">この会話のデータを消す</button>
+        <button id="ctt-clear-all" type="button" data-i18n="clearAll">すべて消す</button>
       </div>
-      <p id="ctt-clear-hint" class="ctt-note" hidden>「この会話のデータを消す」は、claude.ai の会話を開いたタブで使えます。</p>
+      <p id="ctt-clear-hint" class="ctt-note" hidden data-i18n="clearHint">「この会話のデータを消す」は、claude.ai の会話を開いたタブで使えます。</p>
       <div id="ctt-clear-confirm" class="ctt-confirm" hidden>
         <p id="ctt-clear-summary"></p>
-        <p>元に戻せません。必要なら先にバックアップを保存してください。</p>
-        <p id="ctt-clear-sync-note" class="ctt-error" hidden>同期先のデータは消えないため、次の同期で戻ります。戻したくないときは、先に「接続の設定を削除」を押してください。</p>
+        <p data-i18n="clearIrreversible">元に戻せません。必要なら先にバックアップを保存してください。</p>
+        <p id="ctt-clear-sync-note" class="ctt-error" hidden data-i18n="clearSyncNote">同期先のデータは消えないため、次の同期で戻ります。戻したくないときは、先に「接続の設定を削除」を押してください。</p>
         <div class="ctt-actions">
-          <button id="ctt-clear-run" class="ctt-danger" type="button">消す</button>
-          <button id="ctt-clear-cancel" type="button">やめる</button>
+          <button id="ctt-clear-run" class="ctt-danger" type="button" data-i18n="clearRun">消す</button>
+          <button id="ctt-clear-cancel" type="button" data-i18n="clearCancel">やめる</button>
         </div>
       </div>
       <p id="ctt-clear-message" class="ctt-note" role="status"></p>
 
-      <h2 class="ctt-section-title">PC間の同期</h2>
-      <div class="ctt-field">
-        <label for="ctt-sync-repo">リポジトリ（所有者/名前）</label>
-        <input id="ctt-sync-repo" type="text" placeholder="ユーザー名/リポジトリ名" autocomplete="off" spellcheck="false" />
-      </div>
-      <div class="ctt-field">
-        <label for="ctt-sync-token">アクセストークン</label>
-        <input id="ctt-sync-token" type="password" autocomplete="off" spellcheck="false" />
-      </div>
-      <div class="ctt-actions">
-        <button id="ctt-sync-save" type="button">保存して接続を確認</button>
-        <button id="ctt-sync-remove" type="button">接続の設定を削除</button>
-      </div>
-      <div id="ctt-sync-manual" hidden>
-        <dl class="ctt-info">
-          <dt>最終同期</dt>
-          <dd id="ctt-sync-last">未実施</dd>
-          <dt>すべての会話の同期</dt>
-          <dd id="ctt-sync-bulk">未実施</dd>
-        </dl>
-        <p id="ctt-sync-error" class="ctt-error" role="alert" hidden></p>
-        <div class="ctt-actions">
-          <button id="ctt-sync-now" type="button">この会話を同期</button>
-          <button id="ctt-sync-all" type="button">すべての会話を同期</button>
+      <details id="ctt-sync-section" class="ctt-sync">
+        <summary class="ctt-section-title" data-i18n="syncTitle">PC間の同期（上級者向け・サポート外）</summary>
+        <p class="ctt-note" data-i18n="syncIntro">GitHub の非公開リポジトリと、そのリポジトリだけに権限を絞ったトークン（Contents の読み書き）が必要です。サポート対象外の機能です。</p>
+        <p id="ctt-sync-permission" class="ctt-error" hidden data-i18n="syncPermissionMissing">GitHub との通信が許可されていないので、同期していません。「保存して接続を確認」を押して許可してください。</p>
+        <div class="ctt-field">
+          <label for="ctt-sync-repo" data-i18n="syncRepo">リポジトリ（所有者/名前）</label>
+          <input id="ctt-sync-repo" type="text" placeholder="ユーザー名/リポジトリ名" data-i18n-placeholder="syncRepoPlaceholder" autocomplete="off" spellcheck="false" />
         </div>
-      </div>
-      <p id="ctt-sync-message" class="ctt-note" role="status"></p>
+        <div class="ctt-field">
+          <label for="ctt-sync-token" data-i18n="syncToken">アクセストークン</label>
+          <input id="ctt-sync-token" type="password" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="ctt-actions">
+          <button id="ctt-sync-save" type="button" data-i18n="syncSave">保存して接続を確認</button>
+          <button id="ctt-sync-remove" type="button" data-i18n="syncRemove">接続の設定を削除</button>
+        </div>
+        <div id="ctt-sync-manual" hidden>
+          <dl class="ctt-info">
+            <dt data-i18n="syncLast">最終同期</dt>
+            <dd id="ctt-sync-last" data-i18n="never">未実施</dd>
+            <dt data-i18n="syncBulk">すべての会話の同期</dt>
+            <dd id="ctt-sync-bulk" data-i18n="never">未実施</dd>
+          </dl>
+          <p id="ctt-sync-error" class="ctt-error" role="alert" hidden></p>
+          <div class="ctt-actions">
+            <button id="ctt-sync-now" type="button" data-i18n="syncNow">この会話を同期</button>
+            <button id="ctt-sync-all" type="button" data-i18n="syncAll">すべての会話を同期</button>
+          </div>
+        </div>
+        <p id="ctt-sync-message" class="ctt-note" role="status"></p>
+      </details>
     </div>
 
     <div id="ctt-restore" hidden>
-      <p>バックアップのファイルを選んでください。選んだだけでは変更されません。</p>
+      <p data-i18n="restoreChoose">バックアップのファイルを選んでください。選んだだけでは変更されません。</p>
       <input id="ctt-file" type="file" accept=".json,application/json" />
       <div id="ctt-confirm" hidden>
         <p id="ctt-summary"></p>
-        <p>同じ会話のデータは、ファイルの内容で置き換えます。ファイルにない会話のデータは残ります。</p>
-        <button id="ctt-restore-run" type="button">復元する</button>
+        <p data-i18n="restoreExplain">同じ会話のデータは、ファイルの内容で置き換えます。ファイルにない会話のデータは残ります。</p>
+        <button id="ctt-restore-run" type="button" data-i18n="restoreRun">復元する</button>
       </div>
       <p id="ctt-restore-message" role="status"></p>
     </div>
 
+    <script src="../src/i18n.js"></script>
     <script src="../src/storage.js"></script>
     <script src="../src/github.js"></script>
     <script src="popup.js"></script>

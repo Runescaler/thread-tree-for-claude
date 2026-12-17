@@ -3,6 +3,21 @@ globalThis.CTT = globalThis.CTT || {};
 
 (() => {
   const S = CTT.selectors;
+  const { t, fill } = CTT.i18n;
+  const TEXT = {
+    expand: t("toggleExpand"),
+    collapse: t("toggleCollapse"),
+    noText: t("noText"),
+    askHere: t("askHere"),
+    askHereAnswerTitle: t("askHereAnswerTitle"),
+    askHereChildTitle: t("askHereChildTitle"),
+    askHereHeadingTitle: t("askHereHeadingTitle"),
+    unlink: t("unlink"),
+    cancelAsk: t("cancelAsk"),
+    askBanner: t("askBanner"),
+    answerFallback: t("answerFallback"),
+    label: t("labelTemplate"),
+  };
   const ASK_BUTTON_CLASS = "ctt-ask-here";
   const BANNER_GAP_PX = 8;
   const CHILD_BOX_CLASS = "ctt-child-box";
@@ -14,8 +29,9 @@ globalThis.CTT = globalThis.CTT || {};
   const FAMILY_ATTR = "ctt-family";
   // 色と大きさの段階の上限。それより深い階層は同じ見た目にする。
   const MAX_STEP = 4;
-  // 今の印〔「A > B」について〕と、過去の会話の印〔親: A > B〕の両方を印として見分ける。
-  const LABEL_PATTERN = /^〔(?:「[^〕]*」について|親: [^〕]*)〕/;
+  // 日本語の印〔「A > B」について〕、英語の印 [Re: "A > B"]、過去の会話の印〔親: A > B〕を、
+  // ブラウザの言語にかかわらず印として見分ける。
+  const LABEL_PATTERN = /^(?:〔(?:「[^〕]*」について|親: [^〕]*)〕|\[Re: "[^\]]*"\])/;
   const LABEL_TEXT_LENGTH = 30;
   const LABEL_TEXT_LENGTH_DEEP = 20;
   const BOX_HEADING_ATTR = "ctt-box-heading";
@@ -85,7 +101,7 @@ globalThis.CTT = globalThis.CTT || {};
       const cancelButton = document.createElement("button");
       cancelButton.type = "button";
       cancelButton.className = "ctt-ask-banner-cancel";
-      cancelButton.textContent = "取消";
+      cancelButton.textContent = TEXT.cancelAsk;
       cancelButton.addEventListener("click", () => {
         removeLabel();
         disarm();
@@ -118,7 +134,7 @@ globalThis.CTT = globalThis.CTT || {};
     }
     syncBanner();
     const segments = readLabelSegments(parentKey, heading);
-    bannerText.textContent = `親: ${segments.join(" > ")} に質問中`;
+    bannerText.textContent = fill(TEXT.askBanner, { path: segments.join(" > ") });
     if (CTT.runtime.settings.insertLabel) {
       armedLabel = buildLabel(segments);
       writeLabel(armedLabel);
@@ -133,7 +149,7 @@ globalThis.CTT = globalThis.CTT || {};
     const segments = heading ? headingTexts(heading) : [];
     let key = parentKey;
     while (key) {
-      segments.unshift(readParentText(key) || "回答");
+      segments.unshift(readParentText(key) || TEXT.answerFallback);
       const child = children[key];
       if (child?.heading) segments.unshift(...headingTexts(child.heading));
       key = child?.parentKey;
@@ -173,7 +189,7 @@ globalThis.CTT = globalThis.CTT || {};
 
   // 印の終わりの記号が文字に含まれると、後から印を見分けられなくなるので置き換える。
   function shortenForLabel(text, maxLength) {
-    return text.slice(0, maxLength).replaceAll("〕", ")");
+    return text.slice(0, maxLength).replaceAll("〕", ")").replaceAll("]", ")");
   }
 
   // Claudeの個人設定に説明がなくても通じるよう、「どこについての質問か」を文で示す。
@@ -181,7 +197,7 @@ globalThis.CTT = globalThis.CTT || {};
   function buildLabel(segments) {
     const maxLength = segments.length >= 3 ? LABEL_TEXT_LENGTH_DEEP : LABEL_TEXT_LENGTH;
     const path = segments.map((segment) => shortenForLabel(segment, maxLength)).join(" > ");
-    return `〔「${path}」について〕`;
+    return fill(TEXT.label, { path });
   }
 
   function firstInputText(input) {
@@ -270,8 +286,8 @@ globalThis.CTT = globalThis.CTT || {};
     const button = document.createElement("button");
     button.type = "button";
     button.className = ASK_BUTTON_CLASS;
-    button.textContent = "ここに質問";
-    button.title = "この回答についての質問として送ります。回答はこの下の箱にまとまります";
+    button.textContent = TEXT.askHere;
+    button.title = TEXT.askHereAnswerTitle;
     // 行は再利用されることがあるので、キーは押した時点の行から読む。
     button.addEventListener("click", () => {
       const info = CTT.collapse.readRow(button.parentElement);
@@ -490,7 +506,7 @@ globalThis.CTT = globalThis.CTT || {};
         (child.question ?? "").split("\n").map(stripLabel).find(Boolean) ?? "";
       return {
         key,
-        text: child.heading ? `${child.heading.text} > ${question || "（テキストなし）"}` : question,
+        text: child.heading ? `${child.heading.text} > ${question || TEXT.noText}` : question,
       };
     });
   }
@@ -533,7 +549,7 @@ globalThis.CTT = globalThis.CTT || {};
     toggle.setAttribute(STEP_ATTR, String(Math.min(step, MAX_STEP)));
     toggle.setAttribute(FAMILY_ATTR, family);
     toggle.textContent = collapsed ? "▶" : "▼";
-    toggle.title = collapsed ? "開く" : "畳む";
+    toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.addEventListener("click", () => {
       CTT.collapse.toggleCollapsed(key);
@@ -542,7 +558,7 @@ globalThis.CTT = globalThis.CTT || {};
 
     const question = document.createElement("div");
     question.className = "ctt-child-question";
-    question.textContent = stripLabel(child.question ?? "") || "（テキストなし）";
+    question.textContent = stripLabel(child.question ?? "") || TEXT.noText;
 
     const header = document.createElement("div");
     header.className = "ctt-child-header";
@@ -562,14 +578,14 @@ globalThis.CTT = globalThis.CTT || {};
     const askButton = document.createElement("button");
     askButton.type = "button";
     askButton.className = "ctt-child-ask";
-    askButton.textContent = "ここに質問";
-    askButton.title = "この子についての質問として送ります（孫になります）";
+    askButton.textContent = TEXT.askHere;
+    askButton.title = TEXT.askHereChildTitle;
     askButton.addEventListener("click", () => arm(key));
 
     const unlinkButton = document.createElement("button");
     unlinkButton.type = "button";
     unlinkButton.className = "ctt-child-unlink";
-    unlinkButton.textContent = "親子を解除";
+    unlinkButton.textContent = TEXT.unlink;
     unlinkButton.addEventListener("click", () => unlink(key));
 
     const actions = document.createElement("div");
@@ -818,8 +834,8 @@ globalThis.CTT = globalThis.CTT || {};
     const askButton = document.createElement("button");
     askButton.type = "button";
     askButton.className = "ctt-heading-ask";
-    askButton.textContent = "ここに質問";
-    askButton.title = "この見出しについての質問として送ります。回答は見出しの下の箱にまとまります";
+    askButton.textContent = TEXT.askHere;
+    askButton.title = TEXT.askHereHeadingTitle;
     askButton.addEventListener("click", () =>
       arm(questionKey, {
         id: section.id,
@@ -842,7 +858,7 @@ globalThis.CTT = globalThis.CTT || {};
     if (!toggle) return;
     const label = collapsed ? "▶" : "▼";
     if (toggle.textContent !== label) toggle.textContent = label;
-    toggle.title = collapsed ? "開く" : "畳む";
+    toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));
   }
 

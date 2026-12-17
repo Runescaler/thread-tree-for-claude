@@ -14,7 +14,7 @@ globalThis.CTT = globalThis.CTT || {};
   async function callBackground(type, payload) {
     const response = await chrome.runtime.sendMessage({ type, ...payload });
     if (response?.ok) return response.result;
-    const error = new Error(response?.error ?? "同期の処理から応答がありません");
+    const error = new Error(response?.error ?? CTT.i18n.t("syncNoResponse"));
     error.status = response?.status;
     throw error;
   }
@@ -36,9 +36,19 @@ globalThis.CTT = globalThis.CTT || {};
     CTT.tree.applySyncState(bundle.tree);
   }
 
+  // 設定がないときと、GitHub との通信が許可されていないときは、同期しない。
+  async function isSyncAvailable() {
+    try {
+      const response = await chrome.runtime.sendMessage({ type: "ctt:sync-available" });
+      return !!response?.available;
+    } catch {
+      return false;
+    }
+  }
+
   async function runOnce(id) {
     lastSyncAt = Date.now();
-    if (!(await CTT.storage.loadSyncConfig())) return null;
+    if (!(await isSyncAvailable())) return null;
     return CTT.sync.runSync(id, {
       read: () => callBackground("ctt:github-read", { conversationId: id }),
       write: (bundle, sha) =>

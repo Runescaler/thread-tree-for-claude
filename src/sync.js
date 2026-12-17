@@ -106,7 +106,7 @@ globalThis.CTT = globalThis.CTT || {};
 
   function assertReadableBundle(bundle, conversationId) {
     if (bundle?.version !== BUNDLE_VERSION || bundle.conversationId !== conversationId) {
-      throw new Error("同期先のデータの形式が違います。両方のPCの拡張を最新にしてください");
+      throw new Error(CTT.i18n.t("syncFormatMismatch"));
     }
   }
 
@@ -139,7 +139,7 @@ globalThis.CTT = globalThis.CTT || {};
         if (!CONFLICT_STATUSES.includes(error.status)) throw error;
       }
     }
-    throw new Error("他のPCの保存と重なりました");
+    throw new Error(CTT.i18n.t("syncConflict"));
   }
 
   // タブが状態を持っていない会話を、保存データのまま同期する。

@@ -5,8 +5,8 @@ globalThis.CTT = globalThis.CTT || {};
   const API_ROOT = "https://api.github.com";
   const CONNECTION_TEST_PATH = ".ctt-connection-test.json";
 
-  function failure(action, status) {
-    const error = new Error(`${action}に失敗しました（${status}）`);
+  function failure(messageKey, status) {
+    const error = new Error(CTT.i18n.t(messageKey, { status }));
     error.status = status;
     return error;
   }
@@ -45,7 +45,7 @@ globalThis.CTT = globalThis.CTT || {};
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: "接続テスト",
+        message: CTT.i18n.t("commitConnectionTest"),
         content: encodeBase64(JSON.stringify({ testedAt: new Date().toISOString() })),
         ...(existing.ok ? { sha: existing.data.sha } : {}),
       }),
@@ -61,7 +61,7 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   function conversationPath(conversationId) {
-    if (!/^[\w-]+$/.test(conversationId)) throw new Error("会話IDの形式が正しくありません");
+    if (!/^[\w-]+$/.test(conversationId)) throw new Error(CTT.i18n.t("invalidConversationId"));
     return `/contents/conversations/${conversationId}.json`;
   }
 
@@ -70,7 +70,7 @@ globalThis.CTT = globalThis.CTT || {};
     const path = conversationPath(conversationId);
     const file = await request(config, path);
     if (file.status === 404) return null;
-    if (!file.ok) throw failure("読み込み", file.status);
+    if (!file.ok) throw failure("githubReadFailed", file.status);
     if (file.data.encoding === "base64" && file.data.content) {
       return { sha: file.data.sha, bundle: JSON.parse(decodeBase64(file.data.content)) };
     }
@@ -82,7 +82,7 @@ globalThis.CTT = globalThis.CTT || {};
       },
       cache: "no-store",
     });
-    if (!raw.ok) throw failure("読み込み", raw.status);
+    if (!raw.ok) throw failure("githubReadFailed", raw.status);
     return { sha: file.data.sha, bundle: await raw.json() };
   }
 
@@ -92,14 +92,38 @@ globalThis.CTT = globalThis.CTT || {};
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: `同期: ${conversationId.slice(0, 8)}`,
+        message: CTT.i18n.t("commitSync", { id: conversationId.slice(0, 8) }),
         content: encodeBase64(JSON.stringify(bundle)),
         ...(sha ? { sha } : {}),
       }),
     });
-    if (!result.ok) throw failure("保存", result.status);
+    if (!result.ok) throw failure("githubWriteFailed", result.status);
     return result.data.content.sha;
   }
 
-  CTT.github = { testConnection, readConversation, writeConversation };
+  // GitHub との通信は任意の権限。同期を設定するときに許可を求める（manifest の optional_host_permissions）。
+  // content script からは chrome.permissions を使えないので、ポップアップとバックグラウンド処理だけで使う。
+  const PERMISSION = { origins: [`${API_ROOT}/*`] };
+
+  // ボタンを押した直後でないと許可の画面を出せないので、クリックの処理の最初に呼ぶ。
+  function requestPermission() {
+    return chrome.permissions.request(PERMISSION);
+  }
+
+  function hasPermission() {
+    return chrome.permissions.contains(PERMISSION);
+  }
+
+  function removePermission() {
+    return chrome.permissions.remove(PERMISSION);
+  }
+
+  CTT.github = {
+    testConnection,
+    readConversation,
+    writeConversation,
+    requestPermission,
+    hasPermission,
+    removePermission,
+  };
 })();

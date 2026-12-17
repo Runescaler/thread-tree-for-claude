@@ -3,6 +3,15 @@ globalThis.CTT = globalThis.CTT || {};
 
 (() => {
   const S = CTT.selectors;
+  const { t } = CTT.i18n;
+  const TEXT = {
+    button: t("outlineButton"),
+    empty: t("outlineEmpty"),
+    noText: t("noText"),
+    searching: t("outlineSearching"),
+    waitingOlder: t("outlineWaitingOlder"),
+    notFound: t("outlineNotFound"),
+  };
   const MAX_TEXT_LENGTH = 80;
   // 画面上部のヘッダーに隠れないように空ける余白。
   const JUMP_TOP_MARGIN_PX = 64;
@@ -42,7 +51,7 @@ globalThis.CTT = globalThis.CTT || {};
       panelToggle = document.createElement("button");
       panelToggle.type = "button";
       panelToggle.className = "ctt-control-button ctt-outline-toggle";
-      panelToggle.textContent = "目次";
+      panelToggle.textContent = TEXT.button;
       panelToggle.addEventListener("click", () => {
         isPanelOpen = !isPanelOpen;
         syncPanelVisibility();
@@ -75,7 +84,7 @@ globalThis.CTT = globalThis.CTT || {};
     if (items.length === 0) {
       const empty = document.createElement("div");
       empty.className = "ctt-outline-empty";
-      empty.textContent = "まだ記録された質問がありません。スクロールすると増えます";
+      empty.textContent = TEXT.empty;
       panel.replaceChildren(statusElement, empty);
       return;
     }
@@ -98,7 +107,7 @@ globalThis.CTT = globalThis.CTT || {};
   }
 
   function appendEntryWithChildren(list, questionKey, text, depth) {
-    const label = text || "（テキストなし）";
+    const label = text || TEXT.noText;
     const jumpButton = document.createElement("button");
     jumpButton.type = "button";
     jumpButton.className = "ctt-outline-item";
@@ -200,16 +209,16 @@ globalThis.CTT = globalThis.CTT || {};
     let hasReversed = false;
 
     listenForSearchCancel();
-    setStatus("探しています…（スクロールで中止）");
+    setStatus(TEXT.searching);
 
     while (Date.now() < deadline) {
       // 目次の順番が仮のものでも見つけられるよう、端まで行ったら逆方向も探す。
       if (isAtScrollEnd(scroller, direction)) {
         if (direction < 0) {
-          setStatus("古いメッセージの読み込みを待っています…（スクロールで中止）");
+          setStatus(TEXT.waitingOlder);
           const hasMore = await waitForOlderMessages(questionKey, scroller, id);
           if (id !== searchId) return;
-          setStatus("探しています…（スクロールで中止）");
+          setStatus(TEXT.searching);
           if (CTT.collapse.findRow(questionKey, "question")) {
             cancelSearch();
             arriveAt(questionKey, scroller, getOffset);
@@ -235,7 +244,7 @@ globalThis.CTT = globalThis.CTT || {};
 
     cancelSearch();
     scroller.scrollTop = startTop;
-    setStatus("見つかりませんでした（質問を編集して別の分岐になった可能性があります）");
+    setStatus(TEXT.notFound);
   }
 
   function jumpTo(questionKey, getOffset) {

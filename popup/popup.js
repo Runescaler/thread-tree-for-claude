@@ -1,8 +1,9 @@
 // 設定ポップアップ。設定は保存すると、開いているタブへ自動で反映される。
-const STATUS_TEXT = {
-  running: "動作中",
-  stopped: "停止中（画面の変更を検出しました）",
-  disabled: "無効",
+const { t } = CTT.i18n;
+const STATUS_KEYS = {
+  running: "statusRunning",
+  stopped: "statusStopped",
+  disabled: "statusDisabled",
 };
 
 const enabledCheckbox = document.getElementById("ctt-enabled");
@@ -27,9 +28,12 @@ async function requestActiveTabStatus() {
 
 async function showStatus() {
   const response = await requestActiveTabStatus();
-  statusElement.textContent = response
-    ? STATUS_TEXT[response.status] ?? response.status
-    : "応答なし（claude.ai 以外のタブ、または再読み込みが必要です）";
+  if (!response) {
+    statusElement.textContent = t("statusNoResponse");
+    return;
+  }
+  const key = STATUS_KEYS[response.status];
+  statusElement.textContent = key ? t(key) : response.status;
 }
 
 async function showUsage() {
@@ -41,11 +45,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function showLastBackup(lastBackupAt) {
   const element = document.getElementById("ctt-last-backup");
   if (!lastBackupAt) {
-    element.textContent = "未実施";
+    element.textContent = t("never");
     return;
   }
   const days = Math.floor((Date.now() - lastBackupAt) / DAY_MS);
-  element.textContent = days === 0 ? "今日" : `${days}日前`;
+  element.textContent = days === 0 ? t("today") : t("elapsedDays", { n: days });
 }
 
 function backupFileName() {
@@ -71,50 +75,53 @@ async function exportBackup() {
   showLastBackup(lastBackupAt);
 }
 
-const SYNC_ERROR_TEXT = {
-  public: "公開リポジトリには接続しません。非公開にしてください。設定は保存していません。",
-  "repo-401": "トークンが正しくないか、期限切れです。設定は保存していません。",
-  "repo-403": "トークンの権限が足りません。設定は保存していません。",
-  "repo-404": "リポジトリが見つかりません。名前と、トークンの対象リポジトリを確認してください。設定は保存していません。",
-  "write-403": "書き込みの権限がありません。トークンの Contents を「Read and write」にしてください。設定は保存していません。",
-  "write-404": "書き込みの権限がありません。トークンの Contents を「Read and write」にしてください。設定は保存していません。",
+const SYNC_ERROR_KEYS = {
+  public: "syncConnectPublic",
+  "repo-401": "syncConnect401",
+  "repo-403": "syncConnect403",
+  "repo-404": "syncConnect404",
+  "write-403": "syncConnectWrite",
+  "write-404": "syncConnectWrite",
 };
 
 function formatElapsed(time) {
   const minutes = Math.floor((Date.now() - time) / 60000);
-  if (minutes < 1) return "たった今";
-  if (minutes < 60) return `${minutes}分前`;
+  if (minutes < 1) return t("elapsedJustNow");
+  if (minutes < 60) return t("elapsedMinutes", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}時間前`;
-  return `${Math.floor(hours / 24)}日前`;
+  if (hours < 24) return t("elapsedHours", { n: hours });
+  return t("elapsedDays", { n: Math.floor(hours / 24) });
 }
 
 // 一括同期の記録が「実行中」のまま更新されていなければ、途中で止まったと見なす。
 const BULK_STALE_MS = 60000;
 
 function describeBulk(bulk) {
-  if (!bulk) return "未実施";
-  const progress = `${bulk.done} / ${bulk.total}件`;
-  const failed = bulk.failed > 0 ? `（失敗 ${bulk.failed}件）` : "";
+  if (!bulk) return t("never");
+  const progress = t("bulkProgress", { done: bulk.done, total: bulk.total });
+  const failed = bulk.failed > 0 ? t("bulkFailed", { n: bulk.failed }) : "";
   if (bulk.running && Date.now() - bulk.updatedAt > BULK_STALE_MS) {
-    return `途中で止まりました：${progress}。もう一度押してください`;
+    return t("bulkStalled", { progress });
   }
-  if (bulk.running) return `実行中：${progress}${failed}`;
-  const finished = bulk.done === bulk.total ? "完了" : "中断";
-  return `${finished}：${progress}${failed}（${formatElapsed(bulk.updatedAt)}）`;
+  if (bulk.running) return t("bulkRunning", { progress, failed });
+  const finishedKey = bulk.done === bulk.total ? "bulkDone" : "bulkStopped";
+  return t(finishedKey, { progress, failed, elapsed: formatElapsed(bulk.updatedAt) });
 }
 
 function showSyncStatus(status) {
   document.getElementById("ctt-sync-last").textContent = status.lastSuccessAt
     ? formatElapsed(status.lastSuccessAt)
-    : "未実施";
+    : t("never");
   document.getElementById("ctt-sync-bulk").textContent = describeBulk(status.bulk);
   document.getElementById("ctt-sync-all").disabled =
     !!status.bulk?.running && Date.now() - status.bulk.updatedAt <= BULK_STALE_MS;
   const errorElement = document.getElementById("ctt-sync-error");
   errorElement.hidden = !status.lastError;
   if (status.lastError) {
-    errorElement.textContent = `同期に失敗しました（${formatElapsed(status.lastError.at)}）：${status.lastError.message}`;
+    errorElement.textContent = t("syncFailedAt", {
+      elapsed: formatElapsed(status.lastError.at),
+      message: status.lastError.message,
+    });
   }
 }
 
@@ -124,17 +131,23 @@ async function initSyncSettings() {
   const message = document.getElementById("ctt-sync-message");
 
   const manualButtons = document.getElementById("ctt-sync-manual");
+  const permissionNote = document.getElementById("ctt-sync-permission");
+  // 保存ボタンでは許可の画面を最初に出す必要があり、その前に読み込みを待てないので、ここに持っておく。
+  let savedConfig = null;
 
-  const showSavedState = (config) => {
+  // 設定があっても、GitHub との通信が許可されていなければ同期できない。
+  const showSavedState = (config, isPermitted) => {
+    savedConfig = config;
     repoInput.value = config?.repo ?? "";
     tokenInput.value = "";
-    tokenInput.placeholder = config ? "保存済み（変更するときだけ入力）" : "";
-    manualButtons.hidden = !config;
+    tokenInput.placeholder = config ? t("syncTokenSaved") : "";
+    manualButtons.hidden = !config || !isPermitted;
+    permissionNote.hidden = !config || isPermitted;
   };
 
   // 開いているタブが最新の状態を持っているので、同期はタブに任せる。
   document.getElementById("ctt-sync-now").addEventListener("click", async () => {
-    message.textContent = "同期しています…";
+    message.textContent = t("syncing");
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     let result = null;
     try {
@@ -143,19 +156,19 @@ async function initSyncSettings() {
       result = null;
     }
     if (!result) {
-      message.textContent = "claude.ai の会話を開いたタブで操作してください。";
+      message.textContent = t("syncNeedChatTab");
     } else if (!result.ok) {
-      message.textContent = `${result.error}。もう一度試してください。`;
+      message.textContent = t("syncRetry", { error: result.error });
     } else if (result.localChanged) {
-      message.textContent = "他のPCの変更を取り込みました。";
+      message.textContent = t("syncPulled");
     } else {
-      message.textContent = result.remoteChanged ? "同期先へ保存しました。" : "すでに同期済みです。";
+      message.textContent = t(result.remoteChanged ? "syncPushed" : "syncUpToDate");
     }
   });
 
   // 開いている会話は、タブが最新の状態を持っているのでタブに同期させ、一括同期からは外す。
   document.getElementById("ctt-sync-all").addEventListener("click", async () => {
-    message.textContent = "開始しています…";
+    message.textContent = t("syncStarting");
     const tabs = await chrome.tabs.query({});
     const skipIds = [];
     await Promise.all(
@@ -171,47 +184,69 @@ async function initSyncSettings() {
       })
     );
     await chrome.runtime.sendMessage({ type: "ctt:sync-all", skipIds });
-    message.textContent = "バックグラウンドで同期しています。ポップアップを閉じても続きます。";
+    message.textContent = t("syncBulkStarted");
   });
 
   CTT.storage.onSyncStatusChanged(showSyncStatus);
-  showSyncStatus(await CTT.storage.loadSyncStatus());
+  const status = await CTT.storage.loadSyncStatus();
+  showSyncStatus(status);
+  // 同期の欄は初めは閉じておく。失敗してアイコンに「!」が出ているときだけ、理由が見えるように開く。
+  document.getElementById("ctt-sync-section").open = !!status.lastError;
 
-  const savedConfig = await CTT.storage.loadSyncConfig();
-  showSavedState(savedConfig);
-  if (savedConfig) message.textContent = "接続の設定は保存済みです。";
+  const [config, isPermitted] = await Promise.all([
+    CTT.storage.loadSyncConfig(),
+    CTT.github.hasPermission(),
+  ]);
+  showSavedState(config, isPermitted);
+  if (config && isPermitted) message.textContent = t("syncConfigSaved");
 
   document.getElementById("ctt-sync-save").addEventListener("click", async () => {
-    const current = await CTT.storage.loadSyncConfig();
     const config = {
       repo: repoInput.value.trim(),
-      token: tokenInput.value.trim() || current?.token || "",
+      token: tokenInput.value.trim() || savedConfig?.token || "",
     };
     if (!/^[\w.-]+\/[\w.-]+$/.test(config.repo) || !config.token) {
-      message.textContent = "リポジトリ（所有者/名前）とトークンを入力してください。";
+      message.textContent = t("syncInputRequired");
       return;
     }
-    message.textContent = "確認しています…";
+    // ここより前で await すると、許可の画面を出せなくなる。
+    let isGranted = false;
+    try {
+      isGranted = await CTT.github.requestPermission();
+    } catch (error) {
+      console.warn("[Thread Tree for Claude] 通信の許可を求められませんでした:", error);
+    }
+    if (!isGranted) {
+      message.textContent = t("syncPermissionDenied");
+      return;
+    }
+    message.textContent = t("syncChecking");
     try {
       const result = await CTT.github.testConnection(config);
       if (!result.ok) {
-        message.textContent =
-          SYNC_ERROR_TEXT[result.reason] ?? `接続できませんでした（${result.reason}）。設定は保存していません。`;
+        const key = SYNC_ERROR_KEYS[result.reason];
+        message.textContent = key ? t(key) : t("syncConnectOther", { reason: result.reason });
         return;
       }
       await CTT.storage.saveSyncConfig(config);
-      showSavedState(config);
-      message.textContent = "接続できました。読み書きを確認して、設定を保存しました。";
+      showSavedState(config, true);
+      message.textContent = t("syncConnected");
     } catch {
-      message.textContent = "通信に失敗しました。ネット接続を確認してください。設定は保存していません。";
+      message.textContent = t("syncNetworkFailed");
     }
   });
 
   document.getElementById("ctt-sync-remove").addEventListener("click", async () => {
     await CTT.storage.removeSyncConfig();
     await chrome.action.setBadgeText({ text: "" });
-    showSavedState(null);
-    message.textContent = "接続の設定を削除しました。このPCからは通信しません。";
+    // 使わない権限は残さない。
+    try {
+      await CTT.github.removePermission();
+    } catch (error) {
+      console.warn("[Thread Tree for Claude] 通信の許可を外せませんでした:", error);
+    }
+    showSavedState(null, false);
+    message.textContent = t("syncRemoved");
   });
 }
 
@@ -248,9 +283,9 @@ async function initClearData() {
     message.textContent = "";
     if (target.all) {
       const count = (await CTT.storage.listConversationIds()).length;
-      summary.textContent = `このPCにある ${count} 件の会話の、親子・目次・開閉の状態をすべて消します。設定と同期の接続設定は残ります。`;
+      summary.textContent = t("clearSummaryAll", { count });
     } else {
-      summary.textContent = "この会話の親子・目次・開閉の状態を消します。";
+      summary.textContent = t("clearSummaryConversation");
     }
     syncNote.hidden = !(await CTT.storage.loadSyncConfig());
     confirmBox.hidden = false;
@@ -276,10 +311,10 @@ async function initClearData() {
         await CTT.storage.removeConversationData(conversationId);
       }
       await notifyTabsCleared(all ? null : conversationId);
-      message.textContent = all ? "すべての会話のデータを消しました。" : "この会話のデータを消しました。";
+      message.textContent = t(all ? "clearDoneAll" : "clearDoneConversation");
     } catch (error) {
       console.warn("[Thread Tree for Claude] データの削除に失敗しました:", error);
-      message.textContent = "消せませんでした。もう一度試してください。";
+      message.textContent = t("clearFailed");
     }
     await showUsage();
   });
@@ -311,12 +346,16 @@ function initRestorePage() {
     }
     pendingData = CTT.storage.validateBackup(backup);
     if (!pendingData) {
-      message.textContent = "このファイルは読み込めません。データは変更していません。";
+      message.textContent = t("restoreInvalid");
       return;
     }
     const exportedAt = new Date(backup.exportedAt).toLocaleString();
     const treeCount = Object.keys(pendingData).filter((key) => key.startsWith("ctt:tree:")).length;
-    summary.textContent = `保存日時：${exportedAt}／データ ${Object.keys(pendingData).length} 件（親子のある会話 ${treeCount} 件）`;
+    summary.textContent = t("restoreSummary", {
+      date: exportedAt,
+      count: Object.keys(pendingData).length,
+      trees: treeCount,
+    });
     confirmBox.hidden = false;
   });
 
@@ -324,10 +363,10 @@ function initRestorePage() {
     if (!pendingData) return;
     try {
       await CTT.storage.restoreBackup(pendingData);
-      message.textContent = "復元しました。開いている claude.ai のタブを再読み込みしてください。";
+      message.textContent = t("restoreDone");
     } catch (error) {
       console.warn("[Thread Tree for Claude] 復元に失敗しました:", error);
-      message.textContent = "復元に失敗しました。もう一度試してください。";
+      message.textContent = t("restoreFailed");
     }
     pendingData = null;
     confirmBox.hidden = true;
@@ -335,6 +374,7 @@ function initRestorePage() {
 }
 
 async function init() {
+  CTT.i18n.localizePage();
   if (new URLSearchParams(location.search).has("restore")) {
     initRestorePage();
     return;
@@ -343,7 +383,7 @@ async function init() {
   showLastBackup(settings.lastBackupAt);
   document.getElementById("ctt-export").addEventListener("click", exportBackup);
   document.getElementById("ctt-open-guide").addEventListener("click", () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
+    chrome.tabs.create({ url: chrome.runtime.getURL(t("welcomePage")) });
   });
   // ファイルの選択画面を開くとポップアップが閉じることがあるので、タブで開く。
   document.getElementById("ctt-open-restore").addEventListener("click", () => {

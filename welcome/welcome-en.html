@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to use Thread Tree for Claude</title>
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <main>
+      <h1>How to use Thread Tree for Claude</h1>
+      <p class="lead">
+        This extension makes long claude.ai conversations read like notes organized by heading.
+        It only changes how the conversation is displayed, never its content.
+      </p>
+      <p class="note">This is an unofficial extension, not affiliated with Anthropic.</p>
+
+      <h2>Getting started</h2>
+      <p>
+        Open a conversation on
+        <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">claude.ai</a>.
+        If you already have claude.ai open in a tab, reload it.
+      </p>
+
+      <h2>Features</h2>
+      <section>
+        <h3>Collapsing</h3>
+        <p>
+          Click ▼ next to a question to collapse the question and its answer. Headings inside answers also get a ▼,
+          so you can collapse them one by one. "Collapse all" and "Expand all" act on the whole conversation.
+          What you collapse is saved for each conversation.
+        </p>
+      </section>
+      <section>
+        <h3>Outline</h3>
+        <p>
+          The "Outline" button opens a list of the questions in the conversation. Click one to jump to it.
+          A question is added to the list once it has appeared on screen, so scroll up once to add older questions.
+        </p>
+      </section>
+      <section>
+        <h3>"Ask here" and boxes</h3>
+        <p>
+          Click "Ask here" on an answer or a heading, then send your question. It becomes a question about that answer
+          (or heading). The reply moves from its original place into a box under its parent, so you can keep reading in context.
+          Use "Ask here" inside a box to go deeper, and "Unlink" to put a reply back in its original place.
+        </p>
+        <p>To back out after clicking "Ask here", click "Cancel" in the bar that appears.</p>
+      </section>
+      <section>
+        <h3>Labels</h3>
+        <p>
+          If you turn on "Add a parent label to questions" in the settings, a label like
+          <code>[Re: "First question &gt; Heading"]</code>
+          is added to the start of your question, so Claude knows which part you are asking about. It is off by default.
+        </p>
+      </section>
+
+      <h2>Settings</h2>
+      <p>
+        Click the extension icon in the toolbar to turn the extension on or off and to show or hide labels, the Outline button,
+        and "Collapse all / Expand all". You can also back up, restore, and delete your data there, and reopen this page.
+      </p>
+
+      <h2>Your data</h2>
+      <p>
+        Collapse state, the outline, and nesting are stored only in this browser. Nothing is sent anywhere unless you set up
+        sync (an advanced feature) yourself. To show replies in boxes, copies of the nested questions and answers are stored too.
+      </p>
+
+      <h2>If something goes wrong</h2>
+      <p>
+        If claude.ai changes its layout, the extension stops automatically and shows a notice at the bottom right.
+        Your saved data is kept. Please report problems on
+        <a href="https://github.com/Runescaler/thread-tree-for-claude/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.
+      </p>
+    </main>
+  </body>
+</html>

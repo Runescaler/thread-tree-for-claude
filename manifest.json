@@ -1,21 +1,22 @@
 {
   "manifest_version": 3,
-  "name": "Thread Tree for Claude",
+  "name": "__MSG_extName__",
   "version": "0.5.0",
-  "description": "claude.ai の会話を、折りたたみ・目次・親子付けで整理します（非公式。Anthropic とは無関係）",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "permissions": ["storage", "unlimitedStorage"],
-  "host_permissions": ["https://api.github.com/*"],
+  "optional_host_permissions": ["https://api.github.com/*"],
   "background": {
     "service_worker": "src/background.js"
   },
   "action": {
-    "default_title": "Thread Tree for Claude",
+    "default_title": "__MSG_extName__",
     "default_popup": "popup/popup.html"
   },
   "content_scripts": [
     {
       "matches": ["https://claude.ai/*"],
-      "js": ["src/selectors.js", "src/storage.js", "src/collapse.js", "src/outline.js", "src/tree.js", "src/sync.js", "src/autosync.js", "src/main.js"],
+      "js": ["src/selectors.js", "src/i18n.js", "src/storage.js", "src/collapse.js", "src/outline.js", "src/tree.js", "src/sync.js", "src/autosync.js", "src/main.js"],
       "css": ["styles/content.css"]
     }
   ]

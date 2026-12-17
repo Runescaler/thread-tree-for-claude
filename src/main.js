@@ -1,7 +1,7 @@
 console.log("[Thread Tree for Claude] 読み込まれました");
 
 (() => {
-  const missingModules = ["selectors", "storage", "collapse", "outline", "tree", "sync", "autosync"].filter(
+  const missingModules = ["selectors", "i18n", "storage", "collapse", "outline", "tree", "sync", "autosync"].filter(
     (name) => !globalThis.CTT?.[name]
   );
   if (missingModules.length > 0) {
@@ -54,13 +54,13 @@ console.log("[Thread Tree for Claude] 読み込まれました");
   }
 
   // 通知の種類ごとの文。停止は拡張の不具合の可能性があるので、報告先も出す。
+  // 更新の通知は文を読めなくなった後に出すので、起動時に読んでおく。
+  const { t } = CTT.i18n;
   const NOTICES = {
-    stopped: { text: "Thread Tree for Claude：画面の変更を検出したので停止しました", report: true },
-    updated: {
-      text: "Thread Tree for Claude：拡張が更新されました。保存できないので、このページを再読み込みしてください",
-      report: false,
-    },
+    stopped: { text: t("noticeStopped"), report: true },
+    updated: { text: t("noticeUpdated"), report: false },
   };
+  const NOTICE_TEXT = { report: t("noticeReport"), close: t("close") };
   const REPORT_URL = "https://github.com/Runescaler/thread-tree-for-claude/issues";
   // 閉じた通知は、ページを読み込み直すまで出し直さない。
   const dismissedNotices = new Set();
@@ -82,7 +82,7 @@ console.log("[Thread Tree for Claude] 読み込まれました");
       link.href = REPORT_URL;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "GitHub で報告";
+      link.textContent = NOTICE_TEXT.report;
       notice.appendChild(link);
     }
 
@@ -90,8 +90,8 @@ console.log("[Thread Tree for Claude] 読み込まれました");
     close.type = "button";
     close.className = "ctt-stop-notice-close";
     close.textContent = "×";
-    close.title = "閉じる";
-    close.setAttribute("aria-label", "閉じる");
+    close.title = NOTICE_TEXT.close;
+    close.setAttribute("aria-label", NOTICE_TEXT.close);
     close.addEventListener("click", () => {
       dismissedNotices.add(kind);
       hideNotice();

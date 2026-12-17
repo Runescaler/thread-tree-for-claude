@@ -3,6 +3,13 @@ globalThis.CTT = globalThis.CTT || {};
 
 (() => {
   const S = CTT.selectors;
+  const { t } = CTT.i18n;
+  const TEXT = {
+    expand: t("toggleExpand"),
+    collapse: t("toggleCollapse"),
+    collapseAll: t("collapseAll"),
+    expandAll: t("expandAll"),
+  };
   const ROLE_ATTR = "ctt-role";
   const COLLAPSED_ATTR = "ctt-collapsed";
   const QUESTION_BODY_ATTR = "ctt-question-body";
@@ -138,7 +145,7 @@ globalThis.CTT = globalThis.CTT || {};
     // 同じ文字を書き直すと監視が反応し続けるので、変わるときだけ書く。
     const label = collapsed ? "▶" : "▼";
     if (toggle.textContent !== label) toggle.textContent = label;
-    toggle.title = collapsed ? "開く" : "畳む";
+    toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.disabled = isStreaming;
   }
@@ -248,8 +255,8 @@ globalThis.CTT = globalThis.CTT || {};
       controls = document.createElement("div");
       controls.className = "ctt-controls";
       controls.append(
-        createControlButton("全部畳む", true),
-        createControlButton("全部開く", false)
+        createControlButton(TEXT.collapseAll, true),
+        createControlButton(TEXT.expandAll, false)
       );
     }
     return controls;
