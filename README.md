@@ -103,8 +103,6 @@ Chrome ウェブストアにはまだ出していません。GitHub からダウ
 - 設計の判断（どの不具合を直し、どれを許容するか。試して悪化した方法を採らないこと）
 - すべての機能の動作確認
 
-調べた結果と決めたことは [CLAUDE.md](CLAUDE.md) に残しています。
-
 ### ライセンス
 
 [MIT](LICENSE)
@@ -209,8 +207,6 @@ Most of the code for this extension was written by Claude Code (Anthropic's AI).
 - Measuring claude.ai's actual behavior (virtual scrolling, how headings are written, etc.)
 - Design decisions (which bugs to fix and which to tolerate; not adopting approaches that made things worse when tried)
 - Testing every feature
-
-Findings and decisions are recorded in [CLAUDE.md](CLAUDE.md).
 
 ### License
 
