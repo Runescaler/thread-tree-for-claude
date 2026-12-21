@@ -548,7 +548,8 @@ globalThis.CTT = globalThis.CTT || {};
     toggle.className = "ctt-child-toggle";
     toggle.setAttribute(STEP_ATTR, String(Math.min(step, MAX_STEP)));
     toggle.setAttribute(FAMILY_ATTR, family);
-    toggle.textContent = collapsed ? "▶" : "▼";
+    // macOS では ▶（U+25B6）が絵文字として表示されるので、VS15（U+FE0E）を付けて文字として描かせる。
+    toggle.textContent = collapsed ? "▶\uFE0E" : "▼";
     toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.addEventListener("click", () => {
@@ -856,7 +857,8 @@ globalThis.CTT = globalThis.CTT || {};
     }
     const toggle = controls.querySelector(`.${HEADING_TOGGLE_CLASS}`);
     if (!toggle) return;
-    const label = collapsed ? "▶" : "▼";
+    // macOS では ▶（U+25B6）が絵文字として表示されるので、VS15（U+FE0E）を付けて文字として描かせる。
+    const label = collapsed ? "▶\uFE0E" : "▼";
     if (toggle.textContent !== label) toggle.textContent = label;
     toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));

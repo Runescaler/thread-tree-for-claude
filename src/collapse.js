@@ -143,7 +143,8 @@ globalThis.CTT = globalThis.CTT || {};
       row.appendChild(toggle);
     }
     // 同じ文字を書き直すと監視が反応し続けるので、変わるときだけ書く。
-    const label = collapsed ? "▶" : "▼";
+    // macOS では ▶（U+25B6）が絵文字として表示されるので、VS15（U+FE0E）を付けて文字として描かせる。
+    const label = collapsed ? "▶\uFE0E" : "▼";
     if (toggle.textContent !== label) toggle.textContent = label;
     toggle.title = collapsed ? TEXT.expand : TEXT.collapse;
     toggle.setAttribute("aria-expanded", String(!collapsed));
