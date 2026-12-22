@@ -11,7 +11,7 @@ globalThis.CTT = globalThis.CTT || {};
   const BUNDLE_VERSION = 1;
   const DEFAULT_SETTINGS = {
     enabled: true,
-    insertLabel: false,
+    insertLabel: true,
     showOutline: true,
     showCollapseButtons: true,
     lastBackupAt: null,

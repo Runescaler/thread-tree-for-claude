@@ -26,7 +26,7 @@ console.log("[Thread Tree for Claude] 読み込まれました");
   let themeCanvasContext = null;
 
   // 各機能はこれを見て、停止中は画面に手を加えない。
-  CTT.runtime = { isStopped: false, settings: { insertLabel: false } };
+  CTT.runtime = { isStopped: false, settings: { insertLabel: true } };
 
   function watchForMissingList() {
     clearTimeout(listWarningTimer);

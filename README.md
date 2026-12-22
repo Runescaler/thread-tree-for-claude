@@ -26,7 +26,7 @@
 <img src="docs/screenshots/03-boxes.png" width="600" alt="見出しの下の箱に、子の質問と2つの孫の質問が表示された画面">
 
 #### 印
-設定で「質問に親の印を自動で付ける」をオンにすると、質問の先頭に `〔「最初の質問 > 見出し」について〕` のような印が入り、どの部分についての質問かが Claude に伝わります。初めはオフです。
+「質問に親の印を自動で付ける」がオン（初めはオン）のとき、質問の先頭に `〔「最初の質問 > 見出し」について〕` のような印が入り、どの部分についての質問かが Claude に伝わります。設定でオフにできます。
 
 <img src="docs/screenshots/02-ask-here.png" width="600" alt="入力欄に親の印が入り、質問の対象が表示された画面">
 
@@ -131,7 +131,7 @@ Press "Ask here" on an answer or heading and then send your question; it becomes
 <img src="docs/screenshots/03-boxes.png" width="600" alt="A box under a heading containing a child question and two grandchild questions">
 
 #### Labels
-If you turn on "Add a parent label to questions" in the settings, a label such as `[Re: "first question > heading"]` is added to the start of your question, so Claude knows which part you are asking about. It is off by default.
+When "Add a parent label to questions" is on (it is on by default), a label such as `[Re: "first question > heading"]` is added to the start of your question, so Claude knows which part you are asking about. You can turn it off in the settings.
 
 <img src="docs/screenshots/02-ask-here.png" width="600" alt="The input box with a parent label and a bar showing which part the question is about">
 
