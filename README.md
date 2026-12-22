@@ -10,6 +10,12 @@
 
 ## 日本語
 
+### デモ動画
+
+[![デモ動画「Claudeの長い会話を「木」にする拡張機能【Thread Tree for Claude】」](https://img.youtube.com/vi/5y4CgiDerVs/maxresdefault.jpg)](https://youtu.be/5y4CgiDerVs)
+
+動画は YouTube で見られます（限定公開）。
+
 <img src="docs/screenshots/01-overview.png" width="600" alt="見出しの折りたたみと、目次・全部畳む・全部開くのボタンが表示された会話の画面">
 
 ### できること
@@ -114,6 +120,12 @@ Chrome ウェブストアにはまだ出していません。GitHub からダウ
 A browser extension that makes long [claude.ai](https://claude.ai) conversations read like notes organized by heading. It only changes how a conversation is displayed and never edits the conversation itself.
 
 This is an unofficial extension and is not affiliated with Anthropic.
+
+### Demo video
+
+[![Demo video: Claudeの長い会話を「木」にする拡張機能【Thread Tree for Claude】](https://img.youtube.com/vi/5y4CgiDerVs/maxresdefault.jpg)](https://youtu.be/5y4CgiDerVs)
+
+Watch on YouTube (the video is unlisted).
 
 <img src="docs/screenshots/01-overview.png" width="600" alt="A conversation with collapsible headings and Outline / Collapse all / Expand all buttons">
 
